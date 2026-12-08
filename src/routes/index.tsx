@@ -1,45 +1,48 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
 import {
   Send,
   ArrowRight,
-  Filter,
+  ArrowLeftRight,
+  Megaphone,
+  Users,
+  Bot,
+  Bookmark,
   ShieldCheck,
+  EyeOff,
   Clock,
-  Zap,
-  Ban,
-  CheckCircle2,
-  RefreshCw,
-  Languages,
-  Repeat,
-  AlignLeft,
-  Sparkles,
+  Layers,
+  Filter,
+  Timer,
+  Hash,
+  CalendarClock,
   Link2,
+  AlignLeft,
+  History,
   Image as ImageIcon,
-  Bitcoin,
-  Activity,
-  Lock,
-  Plug,
-  Gauge,
+  Check,
+  Smartphone,
+  ListChecks,
+  Rocket,
+  Gift,
+  type LucideIcon,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LegalFooter } from "@/components/LegalPage";
+import { cn } from "@/lib/utils";
+import heroSky from "@/assets/hero-sky.jpg.asset.json";
+
+const TITLE = "ForwardFlow · Telegram Auto Forwarding on Autopilot";
+const DESCRIPTION =
+  "Login with your Telegram number, pick a source and a destination, and ForwardFlow re-posts every message 24×7 with filters, delay and schedule.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ForwardFlow · Telegram Auto Forward Made Simple" },
-      {
-        name: "description",
-        content:
-          "Automatically forward Telegram messages between channels, groups and bots with smart filters, AI rewriting, scheduling and enterprise-grade reliability.",
-      },
-      { property: "og:title", content: "ForwardFlow · Telegram Auto Forward Made Simple" },
-      {
-        property: "og:description",
-        content:
-          "Set forwarding rules once and let the autonomous cloud worker mirror your Telegram messages with filters, delays and AI rewriting.",
-      },
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -47,318 +50,447 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-function Glass({ className, children }: { className?: string; children: React.ReactNode }) {
+/* ---------- content ---------- */
+
+type Route4 = { id: string; label: string; icon: LucideIcon; source: string; dest: string; filter: string; delay: string };
+
+const ROUTES: Route4[] = [
+  { id: "c2c", label: "Channel", icon: Megaphone, source: "Deals Channel", dest: "My Channel", filter: "All posts", delay: "No delay" },
+  { id: "g2c", label: "Group", icon: Users, source: "Traders Group", dest: "My Channel", filter: "Only words: offer, sale", delay: "5 seconds" },
+  { id: "b2c", label: "Bot", icon: Bot, source: "Price Alert Bot", dest: "My Group", filter: "Text only", delay: "No delay" },
+  { id: "s2c", label: "Saved", icon: Bookmark, source: "Saved Messages", dest: "My Channel", filter: "Video with caption", delay: "10 seconds" },
+];
+
+const PROMISES: { icon: LucideIcon; title: string; desc: string }[] = [
+  { icon: EyeOff, title: "No “Forwarded from”", desc: "Posts arrive clean, like you wrote them." },
+  { icon: ShieldCheck, title: "Encrypted login", desc: "Your Telegram session is stored encrypted." },
+  { icon: Clock, title: "Runs 24×7", desc: "Keeps working when your phone is off." },
+  { icon: Layers, title: "Up to 25 rules", desc: "Many sources and destinations at once." },
+];
+
+const SETUPS: { icon: LucideIcon; to: LucideIcon; title: string; desc: string; tag: string }[] = [
+  { icon: Megaphone, to: Megaphone, title: "Channel to Channel", desc: "Mirror any channel into your own channel.", tag: "Most used" },
+  { icon: Users, to: Megaphone, title: "Group to Channel", desc: "Pick the useful posts out of a busy group.", tag: "With word filters" },
+  { icon: Bot, to: Users, title: "Bot to Group", desc: "Send bot alerts straight to your team group.", tag: "Instant" },
+  { icon: History, to: Megaphone, title: "Old posts too", desc: "Copy past posts from a date you choose.", tag: "Premium Pro" },
+];
+
+const TOOLS: { icon: LucideIcon; title: string; desc: string }[] = [
+  { icon: Filter, title: "Allow & block words", desc: "Forward only posts with your words, skip the rest." },
+  { icon: ImageIcon, title: "Media filter", desc: "Text, photo, video, documents or audio only." },
+  { icon: Timer, title: "Delay", desc: "Wait a few seconds before each post goes out." },
+  { icon: Hash, title: "Auto-stop count", desc: "Stop a rule by itself after a set number of posts." },
+  { icon: CalendarClock, title: "Schedule", desc: "Run a rule only on the days and hours you set." },
+  { icon: AlignLeft, title: "Header & footer", desc: "Add your own line above and below every post." },
+  { icon: Link2, title: "Link replace", desc: "Swap links in a post with your own links." },
+  { icon: History, title: "Live counter", desc: "See how many posts each rule has sent." },
+];
+
+const PLANS: { name: string; note: string; price: string; per: string; perks: string[]; featured?: boolean }[] = [
+  { name: "Free Trial", note: "For new users", price: "₹0", per: "3 days", perks: ["Everything unlocked", "Up to 25 rules", "No card needed"] },
+  { name: "Premium", note: "For one or two channels", price: "₹99", per: "per month", perks: ["Up to 10 rules", "Allow & block words", "Delay & auto-stop", "Media filter"] },
+  {
+    name: "Premium Pro",
+    note: "Every tool included",
+    price: "₹319",
+    per: "per month",
+    perks: ["Up to 25 rules", "Header & footer text", "Link replace", "Schedule", "Old posts (backfill)", "Dedicated support"],
+    featured: true,
+  },
+  { name: "Yearly", note: "Pay once, save more", price: "₹999", per: "per year · Premium", perks: ["Premium for a full year", "Premium Pro yearly: ₹2,999", "Same features as monthly"] },
+];
+
+const STEPS: { icon: LucideIcon; title: string; desc: string }[] = [
+  { icon: Smartphone, title: "Login with your number", desc: "Enter your Telegram number and the code Telegram sends you." },
+  { icon: ArrowLeftRight, title: "Pick source & destination", desc: "Your channels, groups and bots load by themselves." },
+  { icon: ListChecks, title: "Make your rule", desc: "Add filters, delay or a schedule if you want them." },
+  { icon: Rocket, title: "Forwarding starts", desc: "New posts are re-posted for you, day and night." },
+];
+
+const FACTS = [
+  { value: "7", label: "Forwarding types" },
+  { value: "25", label: "Rules per account" },
+  { value: "3 days", label: "Free trial" },
+  { value: "24×7", label: "Always running" },
+];
+
+const FAQS = [
+  {
+    q: "Do I need to create a Telegram bot?",
+    a: "No. You login with your own Telegram number and the code Telegram sends you. Forwarding then runs from your account.",
+  },
+  {
+    q: "Will my posts show “Forwarded from”?",
+    a: "No. Text and media are re-posted as new messages, so the destination shows no forwarded label.",
+  },
+  {
+    q: "What happens when my plan ends?",
+    a: "Forwarding stops. Your rules, channels and login stay saved, and everything starts again when you renew.",
+  },
+  {
+    q: "Can I forward from groups and bots too?",
+    a: "Yes. Channels, groups, bots and Saved Messages all work as a source, and channels or groups as the destination.",
+  },
+];
+
+/* ---------- small pieces ---------- */
+
+function Paper({ className, fold, children }: { className?: string; fold?: boolean; children: React.ReactNode }) {
   return (
-    <div
+    <div className={cn("rounded-2xl bg-paper shadow-paper", fold && "paper-fold", className)}>{children}</div>
+  );
+}
+
+function IconTile({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
+  return (
+    <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl bg-sky-soft text-sky shadow-paper", className)}>
+      <Icon className="size-6" />
+    </span>
+  );
+}
+
+function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <h2 className={cn("font-display text-lg font-extrabold uppercase tracking-wide text-sky-ink sm:text-xl", className)}>
+      {children}
+    </h2>
+  );
+}
+
+function LoginButton({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <Link
+      to="/auth"
       className={cn(
-        "rounded-3xl border border-border/60 bg-card/70 p-6 shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-2xl",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-display font-bold transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky",
         className,
       )}
     >
       {children}
-    </div>
+    </Link>
   );
 }
 
-function Node({ label, sub }: { label: string; sub: string }) {
+/* ---------- rule preview ---------- */
+
+function RulePreview() {
+  const [active, setActive] = useState("c2c");
+  const route = ROUTES.find((r) => r.id === active) ?? ROUTES[0];
+  if (!route) return null;
+  const fields = [
+    { label: "From", value: route.source },
+    { label: "To", value: route.dest },
+    { label: "Filter", value: route.filter },
+    { label: "Delay", value: route.delay },
+  ];
   return (
-    <div className="flex min-w-0 flex-col items-center gap-3 rounded-3xl border border-brand/25 bg-card/80 px-6 py-6 shadow-lg backdrop-blur-xl">
-      <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-[#2AABEE] text-white shadow-lg">
-        <Send className="-ml-1 h-7 w-7" />
-      </span>
-      <span className="text-sm font-bold text-brand">{label}</span>
-      <span className="text-xs text-muted-foreground">{sub}</span>
+    <div className="mx-auto w-full max-w-6xl px-4">
+      <div role="tablist" aria-label="Source type" className="flex gap-1 overflow-x-auto pl-2">
+        {ROUTES.map((r) => {
+          const on = r.id === active;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setActive(r.id)}
+              className={cn(
+                "flex shrink-0 items-center gap-2 rounded-t-xl px-4 py-3 text-sm font-semibold transition-colors",
+                on ? "bg-paper text-sky" : "bg-paper/60 text-sky-ink hover:bg-paper/85",
+              )}
+            >
+              <r.icon className="hidden size-4 sm:block" />
+              {r.label}
+            </button>
+          );
+        })}
+      </div>
+      <Paper className="rounded-tl-none p-4 shadow-paper-lg sm:p-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end lg:gap-0 lg:divide-x lg:divide-sky-line">
+          {fields.map((f) => (
+            <div key={f.label} className="min-w-0 rounded-xl bg-sky-soft/60 px-3 py-2.5 lg:rounded-none lg:bg-transparent lg:px-5 lg:py-1 lg:first:pl-1">
+              <p className="text-xs font-medium text-muted-foreground">{f.label}</p>
+              <p className="mt-1 truncate text-sm font-bold text-sky-ink">{f.value}</p>
+            </div>
+          ))}
+          <LoginButton className="col-span-2 h-12 bg-sky px-6 text-sm text-sky-foreground shadow-paper lg:col-span-1 lg:ml-5">
+            Make this rule <ArrowRight className="size-4" />
+          </LoginButton>
+        </div>
+      </Paper>
+      <p className="mt-2 px-2 text-xs text-muted-foreground">Example only. Login to pick your own channels.</p>
     </div>
   );
 }
 
-function SectionHead({ eyebrow, title, desc }: { eyebrow: string; title: string; desc?: string }) {
-  return (
-    <div className="mx-auto max-w-2xl text-center">
-      <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-soft px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-brand">
-        {eyebrow}
-      </span>
-      <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h2>
-      {desc ? <p className="mt-3 text-base text-muted-foreground">{desc}</p> : null}
-    </div>
-  );
-}
-
-const setupSteps = [
-  {
-    icon: Plug,
-    title: "Instant Connection",
-    desc: "Link Telegram via secure API and user sessions — no bot admin gymnastics, no message copying by hand.",
-  },
-  {
-    icon: Clock,
-    title: "Automation & Scheduling",
-    desc: "Queue and delay posts precisely using custom per-rule time settings, so nothing is skipped or rate-limited.",
-  },
-  {
-    icon: Sparkles,
-    title: "AI-Powered Rewrite",
-    desc: "Transform, translate, or rewrite text dynamically before delivery — every post lands on-brand.",
-  },
-];
-
-const pipeline = [
-  {
-    step: "01",
-    icon: Filter,
-    title: "Filters & Whitelist / Blacklist",
-    desc: "Filter out spam using keyword or user rules before anything leaves the source.",
-    tags: [
-      { icon: CheckCircle2, label: "Whitelist" },
-      { icon: Ban, label: "Blacklist" },
-      { icon: Filter, label: "Keyword rules" },
-    ],
-  },
-  {
-    step: "02",
-    icon: Repeat,
-    title: "Content Modifiers",
-    desc: "Text replacement, header/footer injection, and multi-language translation applied in flight.",
-    tags: [
-      { icon: Repeat, label: "Replace" },
-      { icon: AlignLeft, label: "Header / Footer" },
-      { icon: Languages, label: "Translate" },
-    ],
-  },
-  {
-    step: "03",
-    icon: Zap,
-    title: "Advanced Add-ons",
-    desc: "Anti-forward bypass, smart image cropping, crypto mode, and link button injection on delivery.",
-    tags: [
-      { icon: ShieldCheck, label: "Bypass" },
-      { icon: ImageIcon, label: "Smart crop" },
-      { icon: Bitcoin, label: "Crypto mode" },
-      { icon: Link2, label: "Link buttons" },
-    ],
-  },
-];
+/* ---------- page ---------- */
 
 function Landing() {
   return (
-    <div className="min-h-svh bg-gradient-to-b from-brand-soft via-background to-background">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground">
-            <Send className="-ml-0.5 h-4 w-4" />
-          </span>
-          <span className="truncate text-lg font-extrabold tracking-tight">ForwardFlow</span>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button asChild variant="ghost" className="font-semibold">
-            <Link to="/auth">Login</Link>
-          </Button>
-          <Button asChild className="bg-brand font-bold text-brand-foreground hover:bg-brand/90">
-            <Link to="/auth">Get started</Link>
-          </Button>
-        </div>
-      </header>
-
+    <div className="min-h-svh bg-sky-soft pb-20 text-foreground md:pb-0">
       {/* Hero */}
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
-        <div className="min-w-0">
-          <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-soft px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-brand">
-            <Activity className="h-3.5 w-3.5" /> Autonomous cloud worker
-          </span>
-          <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-            Auto Forward <span className="text-brand">Made Simple</span>
+      <section className="relative isolate overflow-hidden bg-sky">
+        <img
+          src={heroSky.url}
+          alt=""
+          fetchPriority="high"
+          width={1792}
+          height={1008}
+          className="absolute inset-0 -z-10 size-full object-cover object-[38%_center] md:object-center"
+        />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-sky/70 via-sky/55 to-transparent md:hidden" />
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5 text-sky-foreground">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
+            <Send className="size-7 shrink-0" />
+            <span className="truncate font-display text-xl font-extrabold tracking-tight">ForwardFlow</span>
+          </Link>
+          <nav className="hidden items-center gap-7 text-sm font-semibold md:flex">
+            <a href="#setups" className="hover:underline hover:underline-offset-8">Forwarding</a>
+            <a href="#tools" className="hover:underline hover:underline-offset-8">Tools</a>
+            <a href="#plans" className="hover:underline hover:underline-offset-8">Plans</a>
+            <a href="#how" className="hover:underline hover:underline-offset-8">How it works</a>
+            <Link to="/contact" className="hover:underline hover:underline-offset-8">Contact</Link>
+          </nav>
+          <LoginButton className="shrink-0 rounded-full border border-sky-foreground/80 px-5 py-2 text-sm text-sky-foreground hover:bg-sky-foreground/15">
+            Login
+          </LoginButton>
+        </header>
+
+        <div className="mx-auto w-full max-w-6xl px-4 pb-44 pt-8 text-sky-foreground sm:pb-52 sm:pt-12 lg:pb-60">
+          <h1 className="font-display font-extrabold uppercase leading-[0.95] tracking-tight">
+            <span className="block text-5xl sm:text-7xl">Forward</span>
+            <span className="mt-2 block text-2xl sm:text-4xl">on autopilot</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            Automatically forward messages from any Telegram group, channel, user, or bot. Set it once and let the
-            autonomous cloud worker do the rest.
+          <p className="mt-4 font-display text-xl font-medium italic sm:text-2xl">Login. Set a rule. Relax.</p>
+          <p className="mt-4 max-w-sm text-base leading-relaxed sm:max-w-md sm:text-lg">
+            Copy every new post from any Telegram channel, group or bot into yours, without touching your phone.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="h-13 rounded-2xl bg-brand px-7 text-base font-bold text-brand-foreground hover:bg-brand/90">
-              <Link to="/auth">
-                Start forwarding <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="secondary" className="h-13 rounded-2xl px-7 text-base font-bold">
-              <Link to="/auth">Login</Link>
-            </Button>
-          </div>
-          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-muted-foreground">
-            <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand" /> No message skipped</span>
-            <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand" /> Per-rule delays</span>
-            <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-brand" /> Encrypted sessions</span>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <LoginButton className="h-12 bg-paper px-6 text-sm text-sky shadow-paper-lg">
+              Login with Telegram number <Send className="size-4" />
+            </LoginButton>
+            <a href="#how" className="text-sm font-semibold underline underline-offset-4">
+              See how it works
+            </a>
           </div>
         </div>
+      </section>
 
-        <Glass className="relative overflow-hidden p-8">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-            <Node label="Source" sub="Channel / Group" />
-            <div className="flex flex-col items-center gap-2">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="h-2 w-2 rounded-full bg-brand/70 animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite]"
-                  style={{ animationDelay: `${i * 0.25}s` }}
-                />
-              ))}
-              <ArrowRight className="h-5 w-5 text-brand" />
+      {/* Rule preview, overlapping the hero */}
+      <div className="relative z-10 -mt-32 sm:-mt-36">
+        <RulePreview />
+      </div>
+
+      {/* Promises */}
+      <section className="mx-auto mt-8 grid w-full max-w-6xl grid-cols-1 gap-3 px-4 sm:grid-cols-2 lg:grid-cols-4">
+        {PROMISES.map((p) => (
+          <div key={p.title} className="flex min-w-0 items-center gap-3 p-2">
+            <IconTile icon={p.icon} className="bg-paper" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-sky-ink">{p.title}</p>
+              <p className="text-xs leading-snug text-muted-foreground">{p.desc}</p>
             </div>
-            <Node label="Destination" sub="Channel / Bot" />
           </div>
-          <div className="mt-6 grid gap-2 rounded-2xl border border-border/60 bg-background/60 p-4 text-sm">
-            {[
-              { icon: CheckCircle2, text: "Message forwarded · 240 ms" },
-              { icon: Filter, text: "Keyword filter passed" },
-              { icon: Clock, text: "Queued with 2.0s delay" },
-            ].map((r) => (
-              <div key={r.text} className="flex min-w-0 items-center gap-2">
-                <r.icon className="h-4 w-4 shrink-0 text-brand" />
-                <span className="truncate font-medium text-muted-foreground">{r.text}</span>
+        ))}
+      </section>
+
+      {/* Setups */}
+      <section id="setups" className="mx-auto mt-8 w-full max-w-6xl scroll-mt-6 px-4">
+        <Paper className="p-4 sm:p-6">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <SectionTitle>What you can forward</SectionTitle>
+            <Link to="/auth" className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-sky hover:underline">
+              Start now <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {SETUPS.map((s) => (
+              <Link
+                key={s.title}
+                to="/auth"
+                className="group overflow-hidden rounded-2xl bg-paper shadow-paper paper-fold transition-transform duration-200 hover:-translate-y-1"
+              >
+                <div className="flex h-28 items-center justify-center gap-3 bg-sky-band text-sky-foreground">
+                  <span className="grid size-12 place-items-center rounded-xl bg-sky-foreground/20">
+                    <s.icon className="size-6" />
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="size-1 rounded-full bg-sky-foreground/70" />
+                    <span className="size-1 rounded-full bg-sky-foreground/70" />
+                    <ArrowRight className="size-5" />
+                  </span>
+                  <span className="grid size-12 place-items-center rounded-xl bg-paper text-sky">
+                    <s.to className="size-6" />
+                  </span>
+                </div>
+                <div className="p-4">
+                  <p className="font-display text-base font-bold text-foreground">{s.title}</p>
+                  <p className="mt-1 text-sm leading-snug text-muted-foreground">{s.desc}</p>
+                  <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                    <span className="truncate text-xs font-bold uppercase tracking-wide text-sky">{s.tag}</span>
+                    <span className="grid size-8 place-items-center rounded-full bg-sky-soft text-sky transition-colors group-hover:bg-sky group-hover:text-sky-foreground">
+                      <ArrowRight className="size-4" />
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Paper>
+      </section>
+
+      {/* Tools */}
+      <section id="tools" className="mx-auto mt-6 w-full max-w-6xl scroll-mt-6 px-4">
+        <Paper className="p-4 sm:p-6">
+          <SectionTitle>Tools inside every rule</SectionTitle>
+          <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            {TOOLS.map((t) => (
+              <div key={t.title} className="flex min-w-0 gap-3">
+                <IconTile icon={t.icon} className="size-10 shadow-none" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-foreground">{t.title}</p>
+                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{t.desc}</p>
+                </div>
               </div>
             ))}
           </div>
-        </Glass>
+        </Paper>
       </section>
 
-      {/* Launch in minutes */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-16">
-        <SectionHead
-          eyebrow="Launch in minutes"
-          title="From zero to forwarding in three moves"
-          desc="Connect, configure, and let automation handle every message that follows."
-        />
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {setupSteps.map((f) => (
-            <Glass key={f.title}>
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-soft text-brand">
-                <f.icon className="h-6 w-6" />
-              </span>
-              <h3 className="mt-5 text-lg font-bold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.desc}</p>
-            </Glass>
-          ))}
-        </div>
-      </section>
-
-      {/* Security */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-16">
-        <div className="grid items-center gap-10 lg:grid-cols-2">
-          <div className="min-w-0">
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-soft px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-brand">
-              <Lock className="h-3.5 w-3.5" /> Security
-            </span>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Enterprise-Grade Cloud Security
-            </h2>
-            <p className="mt-4 text-base text-muted-foreground">
-              Your data stays private. Messages route securely through Telegram’s API with zero extra storage or
-              message snooping.
-            </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {[
-                { icon: ShieldCheck, label: "AES-256 encrypted sessions" },
-                { icon: RefreshCw, label: "Automatic retry on failure" },
-                { icon: Gauge, label: "Fast mode delivery" },
-                { icon: Activity, label: "Live worker health checks" },
-              ].map((x) => (
-                <div key={x.label} className="flex min-w-0 items-center gap-3 rounded-2xl border bg-card/70 px-4 py-3 backdrop-blur">
-                  <x.icon className="h-5 w-5 shrink-0 text-brand" />
-                  <span className="truncate text-sm font-semibold">{x.label}</span>
-                </div>
-              ))}
-            </div>
+      {/* Plans */}
+      <section id="plans" className="mx-auto mt-6 w-full max-w-6xl scroll-mt-6 px-4">
+        <div className="rounded-2xl bg-sky-band p-4 shadow-paper-lg sm:p-6">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sky-foreground">
+            <h2 className="font-display text-lg font-extrabold uppercase tracking-wide sm:text-xl">Plans & pricing</h2>
+            <Link to="/pricing" className="flex shrink-0 items-center gap-1.5 text-sm font-semibold hover:underline">
+              Full details <ArrowRight className="size-4" />
+            </Link>
           </div>
-
-          <Glass className="p-7">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">System health</p>
-                <p className="truncate text-2xl font-extrabold">All systems operational</p>
-              </div>
-              <span className="flex shrink-0 items-center gap-2 rounded-full border border-brand/30 bg-brand-soft px-3 py-1.5 text-xs font-bold text-brand">
-                <span className="h-2 w-2 rounded-full bg-brand" /> Live
-              </span>
-            </div>
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              {[
-                { k: "Uptime", v: "100%" },
-                { k: "Worker", v: "Active" },
-                { k: "Mode", v: "Fast" },
-                { k: "Retries", v: "Auto" },
-              ].map((m) => (
-                <div key={m.k} className="rounded-2xl border bg-background/60 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{m.k}</p>
-                  <p className="mt-1 text-xl font-extrabold text-brand">{m.v}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-5 space-y-2">
-              {[92, 78, 96, 64, 88, 99].map((h, i) => (
-                <div key={i} className="h-2 overflow-hidden rounded-full bg-brand-muted/40">
-                  <div className="h-full rounded-full bg-brand transition-all duration-500" style={{ width: `${h}%` }} />
-                </div>
-              ))}
-            </div>
-          </Glass>
-        </div>
-      </section>
-
-      {/* Pipeline */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-16">
-        <SectionHead
-          eyebrow="Stack powerful automation"
-          title="Rules that stack, step by step"
-          desc="Every message flows through your pipeline in order — filter, modify, then deliver."
-        />
-        <div className="mt-10 grid gap-5 lg:grid-cols-3">
-          {pipeline.map((p) => (
-            <Glass key={p.step} className="relative">
-              <span className="text-5xl font-black text-brand/15">{p.step}</span>
-              <div className="mt-2 flex items-center gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
-                  <p.icon className="h-5 w-5" />
-                </span>
-                <h3 className="min-w-0 truncate text-lg font-bold">{p.title}</h3>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{p.desc}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {p.tags.map((t) => (
-                  <span
-                    key={t.label}
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-background/70 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-brand/40 hover:text-brand"
-                  >
-                    <t.icon className="h-3.5 w-3.5 shrink-0" />
-                    {t.label}
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-start">
+            {PLANS.map((p) => (
+              <Paper key={p.name} fold={!p.featured} className={cn("flex h-full flex-col p-5 text-center", p.featured && "ring-3 ring-sky-foreground/70")}>
+                {p.featured ? (
+                  <span className="mx-auto -mt-8 mb-2 rounded-md bg-sky-deep px-3 py-1 text-xs font-bold text-sky-foreground">
+                    All tools
                   </span>
-                ))}
-              </div>
-            </Glass>
-          ))}
+                ) : null}
+                <p className="font-display text-lg font-bold text-foreground">{p.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{p.note}</p>
+                <p className="mt-4 font-display text-3xl font-extrabold text-sky">{p.price}</p>
+                <p className="text-xs text-muted-foreground">{p.per}</p>
+                <ul className="mt-4 flex-1 space-y-2 text-left text-sm">
+                  {p.perks.map((x) => (
+                    <li key={x} className="flex gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-sky" />
+                      <span className="min-w-0 text-foreground/80">{x}</span>
+                    </li>
+                  ))}
+                </ul>
+                <LoginButton
+                  className={cn(
+                    "mt-5 h-11 w-full text-sm",
+                    p.featured ? "bg-sky text-sky-foreground shadow-paper" : "border border-sky-line text-sky hover:bg-sky-soft",
+                  )}
+                >
+                  {p.price === "₹0" ? "Start free" : "Choose plan"}
+                </LoginButton>
+              </Paper>
+            ))}
+          </div>
+          <p className="mt-4 text-center text-xs text-sky-foreground/90">Prices in Indian Rupees. Payments by Razorpay.</p>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6">
-        <div className="relative overflow-hidden rounded-[2.5rem] border border-brand/30 bg-brand-soft/70 p-10 text-center shadow-2xl backdrop-blur-xl sm:p-16">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Ready to start?</h2>
-          <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
-            Create an account or log in to launch your first automated Telegram workflow — it takes less than a minute.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg" className="h-14 rounded-2xl bg-brand px-8 text-base font-bold text-brand-foreground hover:bg-brand/90">
-              <Link to="/auth">
-                Register free <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="secondary" className="h-14 rounded-2xl px-8 text-base font-bold">
-              <Link to="/auth">Login</Link>
-            </Button>
+      {/* How it works */}
+      <section id="how" className="mx-auto mt-6 w-full max-w-6xl scroll-mt-6 px-4">
+        <Paper className="p-4 sm:p-6">
+          <SectionTitle className="text-center">How to start</SectionTitle>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-2">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="relative flex min-w-0 items-start gap-3 lg:pr-8">
+                <IconTile icon={s.icon} className="size-14" />
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-sky-ink">
+                    {i + 1}. {s.title}
+                  </p>
+                  <p className="mt-1 text-xs leading-snug text-muted-foreground">{s.desc}</p>
+                </div>
+                {i < STEPS.length - 1 ? (
+                  <span aria-hidden className="absolute right-1 top-5 hidden items-center text-sky lg:flex">
+                    <span className="w-4 border-t-2 border-dashed border-sky/60" />
+                    <ArrowRight className="size-4" />
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+          <div className="mt-6 flex justify-center">
+            <LoginButton className="h-12 bg-sky px-6 text-sm text-sky-foreground shadow-paper">
+              Login with Telegram number <ArrowRight className="size-4" />
+            </LoginButton>
+          </div>
+        </Paper>
+      </section>
+
+      {/* Facts + referral */}
+      <section className="mx-auto mt-6 w-full max-w-6xl px-4">
+        <div className="grid gap-6 rounded-2xl bg-sky-band p-5 text-sky-foreground shadow-paper-lg sm:p-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center">
+          <dl className="grid grid-cols-2 gap-5 sm:grid-cols-4 sm:divide-x sm:divide-sky-foreground/25">
+            {FACTS.map((f) => (
+              <div key={f.label} className="text-center sm:px-2">
+                <dd className="font-display text-2xl font-extrabold sm:text-3xl">{f.value}</dd>
+                <dt className="mt-1 text-xs text-sky-foreground/90">{f.label}</dt>
+              </div>
+            ))}
+          </dl>
+          <div className="flex min-w-0 items-start gap-4 rounded-xl bg-sky-foreground/15 p-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-paper text-sky">
+              <Gift className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-display text-base font-bold">Invite a friend, get free days</p>
+              <p className="mt-1 text-sm leading-snug text-sky-foreground/90">
+                +3 days when a friend joins with your code, and +1 month Premium when they buy their first plan.
+              </p>
+            </div>
           </div>
         </div>
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} ForwardFlow · Telegram automation for teams and creators.
+      </section>
+
+      {/* FAQ */}
+      <section className="mx-auto mt-6 w-full max-w-6xl px-4">
+        <Paper className="p-4 sm:p-6">
+          <SectionTitle>Common questions</SectionTitle>
+          <Accordion type="single" collapsible className="mt-2">
+            {FAQS.map((f) => (
+              <AccordionItem key={f.q} value={f.q} className="border-sky-line">
+                <AccordionTrigger className="text-left text-sm font-bold text-foreground">{f.q}</AccordionTrigger>
+                <AccordionContent className="text-sm leading-relaxed text-muted-foreground">{f.a}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </Paper>
+      </section>
+
+      {/* Footer */}
+      <footer className="mx-auto mt-8 w-full max-w-6xl px-4 pb-10 text-center">
+        <div className="flex items-center justify-center gap-2 text-sky-ink">
+          <Send className="size-5" />
+          <span className="font-display text-lg font-extrabold">ForwardFlow</span>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          © {new Date().getFullYear()} ForwardFlow · Telegram auto forwarding.
         </p>
         <LegalFooter />
-      </section>
+      </footer>
+
+      {/* Phone-only login bar */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-sky-line bg-paper/95 p-3 backdrop-blur-sm md:hidden">
+        <LoginButton className="h-12 w-full bg-sky text-sm text-sky-foreground shadow-paper">
+          Login with Telegram number <Send className="size-4" />
+        </LoginButton>
+      </div>
     </div>
   );
 }

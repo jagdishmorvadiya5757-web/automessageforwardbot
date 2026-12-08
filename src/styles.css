@@ -50,6 +50,16 @@
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
   --color-brand-muted: var(--brand-muted);
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-sky-soft: var(--sky-soft);
+  --color-sky-line: var(--sky-line);
+  --color-sky-ink: var(--sky-ink);
+  --color-sky-foreground: var(--sky-foreground);
+  --color-paper: var(--paper);
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --shadow-paper: var(--shadow-paper);
+  --shadow-paper-lg: var(--shadow-paper-lg);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -95,6 +105,16 @@
   --warning-foreground: oklch(0.2 0.05 75);
   --success: oklch(0.62 0.16 145);
   --success-foreground: oklch(0.99 0.003 145);
+  --sky: oklch(0.62 0.17 251);
+  --sky-deep: oklch(0.5 0.17 256);
+  --sky-soft: oklch(0.965 0.02 240);
+  --sky-line: oklch(0.9 0.04 242);
+  --sky-ink: oklch(0.36 0.11 256);
+  --sky-foreground: oklch(0.995 0.003 240);
+  --paper: oklch(0.995 0.003 240);
+  --gradient-sky: linear-gradient(160deg, oklch(0.6 0.18 252), oklch(0.72 0.14 240));
+  --shadow-paper: 0 1px 2px oklch(0.5 0.17 256 / 0.06), 0 10px 28px -12px oklch(0.5 0.17 256 / 0.28);
+  --shadow-paper-lg: 0 2px 4px oklch(0.5 0.17 256 / 0.08), 0 28px 60px -22px oklch(0.5 0.17 256 / 0.45);
   --border: oklch(0.929 0.013 255.508);
   --input: oklch(0.929 0.013 255.508);
   --ring: oklch(0.704 0.04 256.788);
@@ -165,4 +185,24 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+}
+
+/* Landing page: folded-paper card and sky band */
+@utility paper-fold {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-bottom-left-radius: 0.5rem;
+    background: linear-gradient(225deg, var(--sky-soft) 50%, var(--sky-line) 50%);
+    box-shadow: -2px 2px 4px oklch(0.5 0.17 256 / 0.12);
+  }
+}
+
+@utility bg-sky-band {
+  background-image: var(--gradient-sky);
 }
