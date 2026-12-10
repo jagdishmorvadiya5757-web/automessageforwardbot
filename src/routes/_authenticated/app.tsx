@@ -71,17 +71,17 @@ function AppLayout() {
   }
 
   return (
-    <div className="min-h-svh bg-background">
-      <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
+    <div className="sky-theme min-h-svh bg-sky-soft">
+      <header className="sticky top-0 z-10 border-b border-sky-line bg-paper/95 shadow-paper backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 sm:px-4">
-          <Link to="/app" className="flex min-w-0 items-center gap-2 font-semibold text-foreground">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Link to="/app" className="flex min-w-0 items-center gap-2 font-display font-extrabold text-sky-ink">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky text-sky-foreground shadow-paper">
               <Send className="h-4 w-4" />
             </span>
             ForwardFlow
           </Link>
           <Button variant="ghost" size="sm" className="shrink-0" onClick={signOut}>
-            <LogOut className="h-4 w-4 sm:mr-2" />
+            <LogOut className="h-4 w-4 sm:mr-2" /><span className="sr-only sm:hidden">Sign out</span>
             <span className="hidden sm:inline">Sign out</span>
           </Button>
         </div>
@@ -95,9 +95,9 @@ function AppLayout() {
                 key={n.to}
                 to={n.to}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+                  "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-t-xl border-b-2 px-3 py-2 text-sm font-medium transition-colors",
                   active
-                    ? "border-primary text-foreground"
+                    ? "border-sky bg-sky-soft text-sky"
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -111,7 +111,7 @@ function AppLayout() {
       <main className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
         <SystemNotices />
         <TrialBanner />
-        <Outlet />
+        <div className="dashboard-content"><Outlet /></div>
       </main>
     </div>
   );

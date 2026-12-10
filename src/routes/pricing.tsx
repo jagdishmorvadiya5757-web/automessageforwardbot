@@ -1,33 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LegalPage, legalHead } from "@/components/LegalPage";
-
-export const Route = createFileRoute("/pricing")({
-  head: () => legalHead("Pricing", "ForwardFlow plans: 3-day free trial, Premium ₹99/month and Premium Pro ₹319/month."),
-  component: Pricing,
-});
-
+import { Check, ArrowRight } from "lucide-react";
+import { SitePage } from "@/components/SitePage";
+import { legalHead } from "@/components/LegalPage";
+export const Route = createFileRoute("/pricing")({ validateSearch: (search: Record<string, unknown>): { billing?: string } => ({ ...(typeof search["billing"] === "string" ? { billing: search["billing"] } : {}) }), head: () => legalHead("Pricing", "Compare ForwardFlow Premium and Premium Pro monthly and yearly plans, with a free 3-day trial."), component: Pricing });
 const PLANS = [
-  { name: "Free Trial", price: "₹0", period: "3 days, new users only", perks: ["Everything unlocked", "Up to 25 rules"] },
-  { name: "Premium", price: "₹99/month · ₹999/year", period: "", perks: ["Up to 10 rules", "Allow/block words", "Delay & auto-stop", "Media filters"] },
-  { name: "Premium Pro", price: "₹319/month · ₹2999/year", period: "", perks: ["Up to 25 rules", "Header/footer text", "Link replace", "Schedule & history backfill", "Dedicated support"] },
+  { name: "Free Trial", monthly: "₹0", yearly: "₹0", note: "Explore before you choose", perks: ["3 days · new users only", "Up to 25 rules", "Every tool unlocked"] },
+  { name: "Premium", monthly: "₹99", yearly: "₹999", note: "The everyday essentials", perks: ["Up to 10 rules", "Channel, group & bot forwarding", "Allow & block words", "Media filters", "Delay & auto-stop", "Live counters & activity"] },
+  { name: "Premium Pro", monthly: "₹319", yearly: "₹2,999", note: "More channels. Every tool.", perks: ["Up to 25 rules", "Everything in Premium", "Header & footer text", "Link replace", "Daily & weekly schedules", "History backfill", "Dedicated support"] },
 ];
-
 function Pricing() {
-  return (
-    <LegalPage title="Pricing">
-      <p>All prices are in Indian Rupees (INR). Payment is processed securely by Razorpay.</p>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {PLANS.map((p) => (
-          <div key={p.name} className="rounded-xl border bg-card p-4">
-            <p className="font-semibold text-foreground">{p.name}</p>
-            <p className="mt-1 text-foreground">{p.price}</p>
-            {p.period && <p className="text-xs">{p.period}</p>}
-            <ul className="mt-3 space-y-1">{p.perks.map((x) => <li key={x}>{x}</li>)}</ul>
-          </div>
-        ))}
-      </div>
-      <p>Refer a friend: get +3 days when they join, and +1 month Premium when they buy their first plan.</p>
-      <p><Link to="/auth" className="text-primary underline">Start your free trial</Link></p>
-    </LegalPage>
-  );
+  const yearly = Route.useSearch().billing === "yearly";
+  const navigate = Route.useNavigate();
+  const setYearly = (value: boolean) => navigate({ to: ".", search: { billing: value ? "yearly" : "monthly" }, replace: true, resetScroll: false });
+  return <SitePage eyebrow="Plans & pricing" title="A plan for your next chapter." description="Start with a 3-day trial. Choose the essentials or unlock the full toolkit. All prices are in Indian Rupees.">
+    <div className="flex justify-center"><div className="inline-flex rounded-xl bg-paper p-1 shadow-paper" role="group" aria-label="Billing period"><button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)} className={`rounded-lg px-6 py-3 text-sm font-bold ${!yearly ? "bg-sky text-sky-foreground" : "text-sky-ink"}`}>Monthly</button><button type="button" aria-pressed={yearly} onClick={() => setYearly(true)} className={`rounded-lg px-6 py-3 text-sm font-bold ${yearly ? "bg-sky text-sky-foreground" : "text-sky-ink"}`}>Yearly</button></div></div>
+    <div className="grid gap-6 lg:grid-cols-3">{PLANS.map(p => <section key={p.name} className={`paper-fold flex flex-col rounded-2xl bg-paper p-7 shadow-paper ${p.name === "Premium Pro" ? "ring-2 ring-sky" : ""}`}><p className="text-xs font-bold uppercase tracking-widest text-sky">{p.note}</p><h2 className="mt-3 font-display text-2xl font-extrabold text-sky-ink">{p.name}</h2><p className="mt-5 font-display text-4xl font-extrabold text-sky">{yearly ? p.yearly : p.monthly}</p><p className="mt-1 text-sm text-muted-foreground">{p.name === "Free Trial" ? "for 3 days" : yearly ? "per year · 365 days" : "per month · 30 days"}</p><ul className="my-6 flex-1 space-y-3">{p.perks.map(x => <li key={x} className="flex gap-2 text-sm text-muted-foreground"><Check className="size-4 shrink-0 text-sky" />{x}</li>)}</ul><Link to="/auth" className="flex items-center justify-center gap-2 rounded-xl bg-sky px-5 py-3 text-sm font-bold text-sky-foreground">{p.name === "Free Trial" ? "Start free trial" : "Login to choose plan"}<ArrowRight className="size-4" /></Link></section>)}</div>
+    <section className="rounded-2xl bg-paper p-6 shadow-paper"><h2 className="font-display text-lg font-bold text-sky-ink">Know before you choose</h2><div className="mt-4 grid gap-4 text-sm leading-relaxed text-muted-foreground sm:grid-cols-2"><p>Premium includes the essentials. Schedule, header & footer, link replace and backfill require Premium Pro or an active trial.</p><p>When your plan expires, forwarding stops. Your rules remain saved and can continue after renewal.</p><p>Login first, then open Plan to see the available payment options. Payments are processed by Razorpay.</p><p>Invite a friend for extra plan time. <Link to="/invite-friends" className="font-bold text-sky underline">See invitation rewards</Link>.</p></div></section>
+  </SitePage>;
 }

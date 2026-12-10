@@ -14,11 +14,16 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as FaqsRouteImport } from './routes/faqs'
 import { Route as FfControl7q9xRouteImport } from './routes/ff-control-7q9x'
+import { Route as ForwardingRouteImport } from './routes/forwarding'
+import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as InviteFriendsRouteImport } from './routes/invite-friends'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/app.admin'
@@ -69,9 +74,29 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaqsRoute = FaqsRouteImport.update({
+  id: '/faqs',
+  path: '/faqs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FfControl7q9xRoute = FfControl7q9xRouteImport.update({
   id: '/ff-control-7q9x',
   path: '/ff-control-7q9x',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForwardingRoute = ForwardingRouteImport.update({
+  id: '/forwarding',
+  path: '/forwarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HowItWorksRoute = HowItWorksRouteImport.update({
+  id: '/how-it-works',
+  path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteFriendsRoute = InviteFriendsRouteImport.update({
+  id: '/invite-friends',
+  path: '/invite-friends',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -92,6 +117,11 @@ const RefundRoute = RefundRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsRoute = ToolsRouteImport.update({
+  id: '/tools',
+  path: '/tools',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
@@ -232,11 +262,16 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRoute
   '/contact': typeof ContactRoute
+  '/faqs': typeof FaqsRoute
   '/ff-control-7q9x': typeof FfControl7q9xRoute
+  '/forwarding': typeof ForwardingRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/invite-friends': typeof InviteFriendsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/tools': typeof ToolsRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/app/admin': typeof AuthenticatedAppAdminRoute
   '/app/channels': typeof AuthenticatedAppChannelsRoute
@@ -268,11 +303,16 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRoute
   '/contact': typeof ContactRoute
+  '/faqs': typeof FaqsRoute
   '/ff-control-7q9x': typeof FfControl7q9xRoute
+  '/forwarding': typeof ForwardingRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/invite-friends': typeof InviteFriendsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/tools': typeof ToolsRoute
   '/app/admin': typeof AuthenticatedAppAdminRoute
   '/app/channels': typeof AuthenticatedAppChannelsRoute
   '/app/health': typeof AuthenticatedAppHealthRoute
@@ -305,11 +345,16 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRoute
   '/contact': typeof ContactRoute
+  '/faqs': typeof FaqsRoute
   '/ff-control-7q9x': typeof FfControl7q9xRoute
+  '/forwarding': typeof ForwardingRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/invite-friends': typeof InviteFriendsRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms': typeof TermsRoute
+  '/tools': typeof ToolsRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/app/admin': typeof AuthenticatedAppAdminRoute
   '/_authenticated/app/channels': typeof AuthenticatedAppChannelsRoute
@@ -343,11 +388,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/claim'
     | '/contact'
+    | '/faqs'
     | '/ff-control-7q9x'
+    | '/forwarding'
+    | '/how-it-works'
+    | '/invite-friends'
     | '/pricing'
     | '/privacy'
     | '/refund'
     | '/terms'
+    | '/tools'
     | '/app'
     | '/app/admin'
     | '/app/channels'
@@ -379,11 +429,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/claim'
     | '/contact'
+    | '/faqs'
     | '/ff-control-7q9x'
+    | '/forwarding'
+    | '/how-it-works'
+    | '/invite-friends'
     | '/pricing'
     | '/privacy'
     | '/refund'
     | '/terms'
+    | '/tools'
     | '/app/admin'
     | '/app/channels'
     | '/app/health'
@@ -415,11 +470,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/claim'
     | '/contact'
+    | '/faqs'
     | '/ff-control-7q9x'
+    | '/forwarding'
+    | '/how-it-works'
+    | '/invite-friends'
     | '/pricing'
     | '/privacy'
     | '/refund'
     | '/terms'
+    | '/tools'
     | '/_authenticated/app'
     | '/_authenticated/app/admin'
     | '/_authenticated/app/channels'
@@ -453,11 +513,16 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ClaimRoute: typeof ClaimRoute
   ContactRoute: typeof ContactRoute
+  FaqsRoute: typeof FaqsRoute
   FfControl7q9xRoute: typeof FfControl7q9xRoute
+  ForwardingRoute: typeof ForwardingRoute
+  HowItWorksRoute: typeof HowItWorksRoute
+  InviteFriendsRoute: typeof InviteFriendsRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   TermsRoute: typeof TermsRoute
+  ToolsRoute: typeof ToolsRoute
   ApiPublicOracleAuthSplatRoute: typeof ApiPublicOracleAuthSplatRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicWorkerBackfillRoute: typeof ApiPublicWorkerBackfillRoute
@@ -509,11 +574,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faqs': {
+      id: '/faqs'
+      path: '/faqs'
+      fullPath: '/faqs'
+      preLoaderRoute: typeof FaqsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ff-control-7q9x': {
       id: '/ff-control-7q9x'
       path: '/ff-control-7q9x'
       fullPath: '/ff-control-7q9x'
       preLoaderRoute: typeof FfControl7q9xRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forwarding': {
+      id: '/forwarding'
+      path: '/forwarding'
+      fullPath: '/forwarding'
+      preLoaderRoute: typeof ForwardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/how-it-works': {
+      id: '/how-it-works'
+      path: '/how-it-works'
+      fullPath: '/how-it-works'
+      preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite-friends': {
+      id: '/invite-friends'
+      path: '/invite-friends'
+      fullPath: '/invite-friends'
+      preLoaderRoute: typeof InviteFriendsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -542,6 +635,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools': {
+      id: '/tools'
+      path: '/tools'
+      fullPath: '/tools'
+      preLoaderRoute: typeof ToolsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app': {
@@ -772,11 +872,16 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ClaimRoute: ClaimRoute,
   ContactRoute: ContactRoute,
+  FaqsRoute: FaqsRoute,
   FfControl7q9xRoute: FfControl7q9xRoute,
+  ForwardingRoute: ForwardingRoute,
+  HowItWorksRoute: HowItWorksRoute,
+  InviteFriendsRoute: InviteFriendsRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   TermsRoute: TermsRoute,
+  ToolsRoute: ToolsRoute,
   ApiPublicOracleAuthSplatRoute: ApiPublicOracleAuthSplatRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicWorkerBackfillRoute: ApiPublicWorkerBackfillRoute,

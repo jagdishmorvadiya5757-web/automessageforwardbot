@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LegalFooter } from "@/components/LegalPage";
+import { SITE_LINKS } from "@/components/SitePage";
 import { cn } from "@/lib/utils";
 import heroSky from "@/assets/hero-sky.jpg.asset.json";
 
@@ -86,32 +87,11 @@ const TOOLS: { icon: LucideIcon; title: string; desc: string }[] = [
   { icon: History, title: "Live counter", desc: "See how many posts each rule has sent." },
 ];
 
-const PLANS: { name: string; note: string; price: string; per: string; perks: string[]; featured?: boolean }[] = [
-  { name: "Free Trial", note: "For new users", price: "₹0", per: "3 days", perks: ["Everything unlocked", "Up to 25 rules", "No card needed"] },
-  { name: "Premium", note: "For one or two channels", price: "₹99", per: "per month", perks: ["Up to 10 rules", "Allow & block words", "Delay & auto-stop", "Media filter"] },
-  {
-    name: "Premium Pro",
-    note: "Every tool included",
-    price: "₹319",
-    per: "per month",
-    perks: ["Up to 25 rules", "Header & footer text", "Link replace", "Schedule", "Old posts (backfill)", "Dedicated support"],
-    featured: true,
-  },
-  { name: "Yearly", note: "Pay once, save more", price: "₹999", per: "per year · Premium", perks: ["Premium for a full year", "Premium Pro yearly: ₹2,999", "Same features as monthly"] },
-];
-
 const STEPS: { icon: LucideIcon; title: string; desc: string }[] = [
   { icon: Smartphone, title: "Login with your number", desc: "Enter your Telegram number and the code Telegram sends you." },
   { icon: ArrowLeftRight, title: "Pick source & destination", desc: "Your channels, groups and bots load by themselves." },
   { icon: ListChecks, title: "Make your rule", desc: "Add filters, delay or a schedule if you want them." },
   { icon: Rocket, title: "Forwarding starts", desc: "New posts are re-posted for you, day and night." },
-];
-
-const FACTS = [
-  { value: "7", label: "Forwarding types" },
-  { value: "25", label: "Rules per account" },
-  { value: "3 days", label: "Free trial" },
-  { value: "24×7", label: "Always running" },
 ];
 
 const FAQS = [
@@ -246,11 +226,7 @@ function Landing() {
             <span className="truncate font-display text-xl font-extrabold tracking-tight">ForwardFlow</span>
           </Link>
           <nav className="hidden items-center gap-7 text-sm font-semibold md:flex">
-            <a href="#setups" className="hover:underline hover:underline-offset-8">Forwarding</a>
-            <a href="#tools" className="hover:underline hover:underline-offset-8">Tools</a>
-            <a href="#plans" className="hover:underline hover:underline-offset-8">Plans</a>
-            <a href="#how" className="hover:underline hover:underline-offset-8">How it works</a>
-            <Link to="/contact" className="hover:underline hover:underline-offset-8">Contact</Link>
+            {SITE_LINKS.map(l => <Link key={l.to} to={l.to} className="hover:underline hover:underline-offset-8">{l.label}</Link>)}
           </nav>
           <LoginButton className="shrink-0 rounded-full border border-sky-foreground/80 px-5 py-2 text-sm text-sky-foreground hover:bg-sky-foreground/15">
             Login
@@ -270,9 +246,9 @@ function Landing() {
             <LoginButton className="h-12 bg-paper px-6 text-sm text-sky shadow-paper-lg">
               Login with Telegram number <Send className="size-4" />
             </LoginButton>
-            <a href="#how" className="text-sm font-semibold underline underline-offset-4">
+            <Link to="/how-it-works" className="text-sm font-semibold underline underline-offset-4">
               See how it works
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -281,6 +257,8 @@ function Landing() {
       <div className="relative z-10 -mt-32 sm:-mt-36">
         <RulePreview />
       </div>
+
+      <nav aria-label="Explore ForwardFlow" className="flex gap-2 overflow-x-auto px-4 py-4 md:hidden">{SITE_LINKS.map(l => <Link key={l.to} to={l.to} className="shrink-0 rounded-full bg-paper px-4 py-2 text-xs font-bold text-sky shadow-paper">{l.label}</Link>)}</nav>
 
       {/* Promises */}
       <section className="mx-auto mt-8 grid w-full max-w-6xl grid-cols-1 gap-3 px-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -300,15 +278,15 @@ function Landing() {
         <Paper className="p-4 sm:p-6">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <SectionTitle>What you can forward</SectionTitle>
-            <Link to="/auth" className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-sky hover:underline">
-              Start now <ArrowRight className="size-4" />
+            <Link to="/forwarding" className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-sky hover:underline">
+              All types <ArrowRight className="size-4" />
             </Link>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {SETUPS.map((s) => (
               <Link
                 key={s.title}
-                to="/auth"
+                to="/forwarding"
                 className="group overflow-hidden rounded-2xl bg-paper shadow-paper paper-fold transition-transform duration-200 hover:-translate-y-1"
               >
                 <div className="flex h-28 items-center justify-center gap-3 bg-sky-band text-sky-foreground">
@@ -343,9 +321,9 @@ function Landing() {
       {/* Tools */}
       <section id="tools" className="mx-auto mt-6 w-full max-w-6xl scroll-mt-6 px-4">
         <Paper className="p-4 sm:p-6">
-          <SectionTitle>Tools inside every rule</SectionTitle>
+          <SectionTitle>Four tools to get started</SectionTitle>
           <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-            {TOOLS.map((t) => (
+            {TOOLS.slice(0, 4).map((t) => (
               <div key={t.title} className="flex min-w-0 gap-3">
                 <IconTile icon={t.icon} className="size-10 shadow-none" />
                 <div className="min-w-0">
@@ -355,58 +333,15 @@ function Landing() {
               </div>
             ))}
           </div>
+          <div className="mt-5 flex justify-end"><Link to="/tools" className="inline-flex items-center gap-1 text-xs font-bold text-sky hover:underline">See all tools <ArrowRight className="size-3.5" /></Link></div>
         </Paper>
-      </section>
-
-      {/* Plans */}
-      <section id="plans" className="mx-auto mt-6 w-full max-w-6xl scroll-mt-6 px-4">
-        <div className="rounded-2xl bg-sky-band p-4 shadow-paper-lg sm:p-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sky-foreground">
-            <h2 className="font-display text-lg font-extrabold uppercase tracking-wide sm:text-xl">Plans & pricing</h2>
-            <Link to="/pricing" className="flex shrink-0 items-center gap-1.5 text-sm font-semibold hover:underline">
-              Full details <ArrowRight className="size-4" />
-            </Link>
-          </div>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-start">
-            {PLANS.map((p) => (
-              <Paper key={p.name} fold={!p.featured} className={cn("flex h-full flex-col p-5 text-center", p.featured && "ring-3 ring-sky-foreground/70")}>
-                {p.featured ? (
-                  <span className="mx-auto -mt-8 mb-2 rounded-md bg-sky-deep px-3 py-1 text-xs font-bold text-sky-foreground">
-                    All tools
-                  </span>
-                ) : null}
-                <p className="font-display text-lg font-bold text-foreground">{p.name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{p.note}</p>
-                <p className="mt-4 font-display text-3xl font-extrabold text-sky">{p.price}</p>
-                <p className="text-xs text-muted-foreground">{p.per}</p>
-                <ul className="mt-4 flex-1 space-y-2 text-left text-sm">
-                  {p.perks.map((x) => (
-                    <li key={x} className="flex gap-2">
-                      <Check className="mt-0.5 size-4 shrink-0 text-sky" />
-                      <span className="min-w-0 text-foreground/80">{x}</span>
-                    </li>
-                  ))}
-                </ul>
-                <LoginButton
-                  className={cn(
-                    "mt-5 h-11 w-full text-sm",
-                    p.featured ? "bg-sky text-sky-foreground shadow-paper" : "border border-sky-line text-sky hover:bg-sky-soft",
-                  )}
-                >
-                  {p.price === "₹0" ? "Start free" : "Choose plan"}
-                </LoginButton>
-              </Paper>
-            ))}
-          </div>
-          <p className="mt-4 text-center text-xs text-sky-foreground/90">Prices in Indian Rupees. Payments by Razorpay.</p>
-        </div>
       </section>
 
       {/* How it works */}
       <section id="how" className="mx-auto mt-6 w-full max-w-6xl scroll-mt-6 px-4">
         <Paper className="p-4 sm:p-6">
-          <SectionTitle className="text-center">How to start</SectionTitle>
-          <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-2">
+          <div className="flex items-center justify-between gap-3"><SectionTitle>How to start</SectionTitle><Link to="/how-it-works" className="shrink-0 text-xs font-bold text-sky hover:underline">Read the full guide →</Link></div>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
             {STEPS.map((s, i) => (
               <li key={s.title} className="relative flex min-w-0 items-start gap-3 lg:pr-8">
                 <IconTile icon={s.icon} className="size-14" />
@@ -433,35 +368,12 @@ function Landing() {
         </Paper>
       </section>
 
-      {/* Facts + referral */}
-      <section className="mx-auto mt-6 w-full max-w-6xl px-4">
-        <div className="grid gap-6 rounded-2xl bg-sky-band p-5 text-sky-foreground shadow-paper-lg sm:p-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-center">
-          <dl className="grid grid-cols-2 gap-5 sm:grid-cols-4 sm:divide-x sm:divide-sky-foreground/25">
-            {FACTS.map((f) => (
-              <div key={f.label} className="text-center sm:px-2">
-                <dd className="font-display text-2xl font-extrabold sm:text-3xl">{f.value}</dd>
-                <dt className="mt-1 text-xs text-sky-foreground/90">{f.label}</dt>
-              </div>
-            ))}
-          </dl>
-          <div className="flex min-w-0 items-start gap-4 rounded-xl bg-sky-foreground/15 p-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-paper text-sky">
-              <Gift className="size-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-display text-base font-bold">Invite a friend, get free days</p>
-              <p className="mt-1 text-sm leading-snug text-sky-foreground/90">
-                +3 days when a friend joins with your code, and +1 month Premium when they buy their first plan.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <section className="mx-auto mt-6 w-full max-w-6xl px-4"><Link to="/invite-friends" className="flex items-center justify-between gap-4 rounded-2xl bg-sky-band p-6 text-sky-foreground shadow-paper"><div className="flex items-center gap-3"><Gift className="size-7 shrink-0" /><div><h2 className="font-display font-bold">Invite a friend, get free days</h2><p className="mt-1 text-sm text-sky-foreground/90">Learn how your invitation rewards work.</p></div></div><ArrowRight className="size-5 shrink-0" /></Link></section>
 
       {/* FAQ */}
       <section className="mx-auto mt-6 w-full max-w-6xl px-4">
         <Paper className="p-4 sm:p-6">
-          <SectionTitle>Common questions</SectionTitle>
+          <div className="flex items-center justify-between gap-3"><SectionTitle>Common questions</SectionTitle><Link to="/faqs" className="shrink-0 text-xs font-bold text-sky hover:underline">All FAQs →</Link></div>
           <Accordion type="single" collapsible className="mt-2">
             {FAQS.map((f) => (
               <AccordionItem key={f.q} value={f.q} className="border-sky-line">

@@ -206,3 +206,52 @@
 @utility bg-sky-band {
   background-image: var(--gradient-sky);
 }
+
+/* Shared paper-and-sky surface. Status colors retain their meaning. */
+.sky-theme {
+  --background: var(--sky-soft);
+  --foreground: var(--sky-ink);
+  --card: var(--paper);
+  --card-foreground: var(--sky-ink);
+  --primary: var(--sky);
+  --primary-foreground: var(--sky-foreground);
+  --brand: var(--sky);
+  --brand-foreground: var(--sky-foreground);
+  --brand-soft: var(--sky-soft);
+  --brand-muted: var(--sky-line);
+  --secondary: var(--sky-soft);
+  --secondary-foreground: var(--sky-ink);
+  --accent: var(--sky-soft);
+  --accent-foreground: var(--sky-ink);
+  --muted: var(--sky-soft);
+  --muted-foreground: oklch(0.49 0.045 256);
+  --border: var(--sky-line);
+  --input: var(--sky-line);
+  --ring: var(--sky);
+  --radius: 0.875rem;
+}
+.dark .sky-theme {
+  --sky-soft: oklch(0.2 0.035 252);
+  --sky-ink: oklch(0.94 0.018 242);
+  --sky-line: oklch(0.35 0.045 252);
+  --paper: oklch(0.25 0.035 252);
+  --muted-foreground: oklch(0.75 0.035 242);
+  --popover: var(--paper);
+  --popover-foreground: var(--sky-ink);
+}
+.sky-theme .dashboard-content .bg-card,
+.sky-theme .dashboard-content .bg-background {
+  border-color: var(--sky-line);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-paper);
+}
+.sky-theme .dashboard-content h1,
+.sky-theme .dashboard-content h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+.sky-theme input,
+.sky-theme textarea,
+.sky-theme select {
+  background-color: var(--paper);
+}

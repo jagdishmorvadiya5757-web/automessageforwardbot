@@ -1,3 +1,4 @@
+import { SiteHeader } from "@/components/SitePage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -62,26 +63,24 @@ export function saveSessionAndGo(session: unknown) {
 
 function AuthPage() {
   return (
-    <div className="flex min-h-svh items-center justify-center bg-gradient-to-b from-brand-soft via-background to-background px-4 py-8">
-      <div className="w-full max-w-md">
-        <Link to="/" className="mb-6 flex items-center justify-center gap-2 text-foreground">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-            <Send className="h-5 w-5" />
-          </span>
-          <span className="text-xl font-semibold">ForwardFlow</span>
-        </Link>
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign in or create account</CardTitle>
-            <CardDescription>
-              New here? Enter your Telegram number — you get a free 3-day trial instantly.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <PhoneSignIn />
-          </CardContent>
-        </Card>
-      </div>
+    <div className="sky-theme min-h-svh bg-sky-soft">
+      <SiteHeader />
+      <main className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-10 lg:grid-cols-2 lg:py-20">
+        <section className="rounded-3xl bg-sky-band p-7 text-sky-foreground shadow-paper-lg sm:p-10">
+          <span className="grid size-14 place-items-center rounded-2xl bg-paper/20"><Send className="size-7" /></span>
+          <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em]">Your channel, on autopilot</p>
+          <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">One login.<br />A lighter day.</h1>
+          <p className="mt-4 text-sm leading-relaxed text-sky-foreground/90">Connect your Telegram number, choose your chats, and let your rules take care of the next post.</p>
+          <div className="mt-6 space-y-3 text-sm"><p>01 · Login with your Telegram code</p><p>02 · Pick a source and destination</p><p>03 · Set your rule and relax</p></div>
+          <Link to="/how-it-works" className="mt-6 inline-block text-sm font-bold underline underline-offset-4">Read the setup guide</Link>
+        </section>
+        <div className="w-full min-w-0">
+          <Card className="paper-fold border-sky-line shadow-paper-lg">
+            <CardHeader><CardTitle className="font-display text-2xl text-sky-ink">Login with Telegram</CardTitle><CardDescription>New here? Your Telegram number starts a free 3-day trial. Already a member? Use the same number to continue.</CardDescription></CardHeader>
+            <CardContent><PhoneSignIn /><p className="mt-6 text-xs leading-relaxed text-muted-foreground">By continuing, you agree to our <Link to="/terms" className="text-sky underline">Terms</Link> and <Link to="/privacy" className="text-sky underline">Privacy Policy</Link>.</p></CardContent>
+          </Card>
+        </div>
+      </main>
     </div>
   );
 }
@@ -233,7 +232,7 @@ function PhoneSignIn() {
             onChange={(e) => setCode(e.target.value)}
           />
         </div>
-        <Button type="submit" className="w-full bg-brand text-brand-foreground hover:bg-brand/90" disabled={busy}>
+        <Button type="submit" className="w-full bg-sky text-sky-foreground hover:bg-sky-deep" disabled={busy}>
           {busy ? "Checking…" : "Verify & sign in"}
         </Button>
         <Button
@@ -267,7 +266,7 @@ function PhoneSignIn() {
           <Label htmlFor="tg-pw">Telegram password</Label>
           <Input id="tg-pw" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        <Button type="submit" className="w-full bg-brand text-brand-foreground hover:bg-brand/90" disabled={busy}>
+        <Button type="submit" className="w-full bg-sky text-sky-foreground hover:bg-sky-deep" disabled={busy}>
           {busy ? "Checking…" : "Continue"}
         </Button>
       </form>
@@ -305,7 +304,7 @@ function PhoneSignIn() {
           />
         </div>
       </div>
-      <Button type="submit" className="w-full bg-brand text-brand-foreground hover:bg-brand/90" disabled={busy}>
+      <Button type="submit" className="w-full bg-sky text-sky-foreground hover:bg-sky-deep" disabled={busy}>
         {busy ? "Sending…" : "Send code on Telegram"}
       </Button>
       <p className="text-xs text-muted-foreground">

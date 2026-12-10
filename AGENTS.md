@@ -10,4 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Plan entitlements live only in src/lib/plan-limits.ts and are enforced server-side (rule save + worker rules feed via gateRule); UI only shows locks. Why: one place to change limits, cannot be bypassed from the browser.
-- Home page (src/routes/index.tsx) uses the sky-* / paper tokens and the paper-fold, bg-sky-band utilities from src/styles.css; the rest of the app keeps the brand-* tokens. Why: the landing look can change without touching the dashboard.
+- Public pages, login and signed-in layouts share sky-* / paper tokens and the scoped sky-theme in src/styles.css; legacy brand tokens map to sky within this scope. Why: one visual system without changing forwarding or account logic.
+- Public section guides use their own routes with SitePage and shared site-content; home only previews them. Why: keep the landing page concise and detailed guidance discoverable.
