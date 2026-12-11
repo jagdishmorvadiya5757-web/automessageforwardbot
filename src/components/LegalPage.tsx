@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { SiteHeader, SITE_LINKS } from "@/components/SitePage";
+import { SiteHeader, SITE_LINKS } from "@/components/SiteNavigation";
 import type { ReactNode } from "react";
 
 export const LEGAL_LINKS = [
@@ -13,7 +13,7 @@ export const LEGAL_LINKS = [
 export function LegalFooter() {
   return (
     <nav className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-      {[...SITE_LINKS, ...LEGAL_LINKS].map((l) => (
+      {[...SITE_LINKS, ...LEGAL_LINKS.filter(l => !SITE_LINKS.some(s => s.to === l.to))].map((l) => (
         <Link key={l.to} to={l.to} className="hover:text-foreground">
           {l.label}
         </Link>

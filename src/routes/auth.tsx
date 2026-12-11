@@ -74,7 +74,7 @@ function AuthPage() {
           <div className="mt-6 space-y-3 text-sm"><p>01 · Login with your Telegram code</p><p>02 · Pick a source and destination</p><p>03 · Set your rule and relax</p></div>
           <Link to="/how-it-works" className="mt-6 inline-block text-sm font-bold underline underline-offset-4">Read the setup guide</Link>
         </section>
-        <div className="w-full min-w-0">
+        <div className="order-first w-full min-w-0 lg:order-last">
           <Card className="paper-fold border-sky-line shadow-paper-lg">
             <CardHeader><CardTitle className="font-display text-2xl text-sky-ink">Login with Telegram</CardTitle><CardDescription>New here? Your Telegram number starts a free 3-day trial. Already a member? Use the same number to continue.</CardDescription></CardHeader>
             <CardContent><PhoneSignIn /><p className="mt-6 text-xs leading-relaxed text-muted-foreground">By continuing, you agree to our <Link to="/terms" className="text-sky underline">Terms</Link> and <Link to="/privacy" className="text-sky underline">Privacy Policy</Link>.</p></CardContent>

@@ -20,7 +20,6 @@ import {
   AlignLeft,
   History,
   Image as ImageIcon,
-  Check,
   Smartphone,
   ListChecks,
   Rocket,
