@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { UPGRADE_HINT } from "@/lib/plan-limits";
 import { toast } from "sonner";
-import { Plus, Trash2, Pencil, ArrowRight, RotateCcw, Check, ChevronsUpDown, Search, Sparkles, Lock } from "lucide-react";
+import { Plus, Trash2, Pencil, ArrowRight, RotateCcw, Check, ChevronsUpDown, Search, Lock } from "lucide-react";
 
 type Rule = RuleRow;
 type Channel = ChannelRow;
@@ -48,24 +48,6 @@ type Channel = ChannelRow;
 export const Route = createFileRoute("/_authenticated/app/")({
   component: RulesPage,
 });
-
-const MODIFIERS = [
-  "Add header",
-  "Add footer",
-  "Replace text",
-  "Translate language",
-  "Watermark",
-  "AI mode",
-  "Link buttons",
-  "Duplicate filter",
-  "Crypto mode",
-  "Anti-forward bypass",
-  "Auto join invite links",
-  "Paid reactions",
-  "Dialog broadcast",
-  "Smart image crop",
-  "Paid media protection",
-];
 
 const empty = {
   name: "",
@@ -533,25 +515,9 @@ function RulesPage() {
 
 
 
-              <div className="rounded-lg border bg-muted/30 p-3">
-                <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-                  <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-                  <p className="truncate text-sm font-medium">Content modifiers & filters</p>
-                  <Badge variant="secondary" className="shrink-0">Soon</Badge>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {MODIFIERS.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => toast.info(`${m} is coming soon`)}
-                      className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent"
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <p className="text-xs text-muted-foreground">
+                More features coming: Translate, Watermark, Link buttons, Duplicate filter.
+              </p>
             </div>
 
             <DialogFooter>

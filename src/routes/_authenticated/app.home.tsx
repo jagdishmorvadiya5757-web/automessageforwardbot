@@ -1,28 +1,21 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getStoredUser } from "@/lib/direct-session";
 import { getMySubscription } from "@/lib/subscription.functions";
 import { getTelegramConnectionState } from "@/lib/telegram.functions";
+import { doDailyCheckin } from "@/lib/rewards.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
   Plus,
-  Replace,
-  ListFilter,
-  ShieldBan,
-  UserCheck,
-  UserX,
   Gift,
   Copy,
-  Megaphone,
-  Share2,
   CreditCard,
-  Zap,
   Server,
   Phone,
   Hash,
@@ -39,41 +32,11 @@ export const Route = createFileRoute("/_authenticated/app/home")({
   component: HomePage,
 });
 
-function soon(name: string) {
-  toast.info(`${name} is coming soon`, {
-    description: "This module is being built next.",
-  });
-}
-
 const quickActions = [
   { label: "Create Task", icon: Plus, to: "/app" as const },
-  { label: "Replace", icon: Replace },
-  { label: "Whitelist", icon: ListFilter },
-  { label: "Blacklist", icon: ShieldBan },
-  { label: "Whitelist User", icon: UserCheck },
-  { label: "Blacklist User", icon: UserX },
-  { label: "Addons", icon: Zap },
-  { label: "Reward Center", icon: Gift },
+  { label: "Reward Center", icon: Gift, to: "/app/rewards" as const },
   { label: "Settings", icon: Settings, to: "/app/profile" as const },
   { label: "Upgrade", icon: Rocket, to: "/app/plan" as const },
-];
-
-const advancedTools = [
-  {
-    label: "Clone",
-    icon: Copy,
-    desc: "Duplicate every message from one chat into another, 1:1.",
-  },
-  {
-    label: "Spammer",
-    icon: Megaphone,
-    desc: "Broadcast one message to many groups at once.",
-  },
-  {
-    label: "Publish",
-    icon: Share2,
-    desc: "Publish Telegram posts to X, Discord and VK.",
-  },
 ];
 
 const missions = [
@@ -87,6 +50,8 @@ function HomePage() {
   const navigate = useNavigate();
   const fetchSub = useServerFn(getMySubscription);
   const fetchTg = useServerFn(getTelegramConnectionState);
+  const checkin = useServerFn(doDailyCheckin);
+  const qc = useQueryClient();
   const [accountId, setAccountId] = useState<string | null>(null);
   const [name, setName] = useState<string>("there");
 
@@ -111,6 +76,25 @@ function HomePage() {
   const active = !!sub?.isActive;
   const renewal = sub?.plan === "trial" ? sub?.trialEndsAt : sub?.subscriptionEndsAt;
   const doneMissions = missions.filter((m) => m.done).length;
+
+  const checkinMut = useMutation({
+    mutationFn: () => checkin({}),
+    onSuccess: (r) => {
+      if (r.success) {
+        toast.success(`Checked in: +${r.credits} credits`, {
+          description: `Streak ${r.streak} ${r.streak === 1 ? "day" : "days"} · balance ${r.balance} credits`,
+        });
+      } else if (/already/i.test(r.message)) {
+        toast.info("Already claimed today");
+      } else {
+        toast.error(r.message);
+      }
+      qc.invalidateQueries({ queryKey: ["rewards"] });
+      qc.invalidateQueries({ queryKey: ["wallet"] });
+      qc.invalidateQueries({ queryKey: ["wallet-txs"] });
+    },
+    onError: (e) => toast.error("Check-in failed", { description: (e as Error).message }),
+  });
 
   function copyId() {
     if (!accountId) return;
@@ -186,9 +170,6 @@ function HomePage() {
             <Button size="sm" variant="outline" onClick={() => navigate({ to: "/app/plan" })}>
               Activate key
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => soon("Switch to Free")}>
-              Switch to Free
-            </Button>
           </div>
         </CardContent>
       </Card>
@@ -196,29 +177,17 @@ function HomePage() {
       {/* Quick actions */}
       <section className="space-y-3">
         <h2 className="text-sm font-medium text-muted-foreground">Quick actions</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {quickActions.map((a) =>
-            a.to ? (
-              <Link
-                key={a.label}
-                to={a.to}
-                className="flex flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center transition-colors hover:bg-accent"
-              >
-                <a.icon className="h-5 w-5 text-primary" />
-                <span className="text-xs font-medium leading-tight">{a.label}</span>
-              </Link>
-            ) : (
-              <button
-                key={a.label}
-                type="button"
-                onClick={() => soon(a.label)}
-                className="flex flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center transition-colors hover:bg-accent"
-              >
-                <a.icon className="h-5 w-5 text-muted-foreground" />
-                <span className="text-xs font-medium leading-tight">{a.label}</span>
-              </button>
-            ),
-          )}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {quickActions.map((a) => (
+            <Link
+              key={a.label}
+              to={a.to}
+              className="flex flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center transition-colors hover:bg-accent"
+            >
+              <a.icon className="h-5 w-5 text-primary" />
+              <span className="text-xs font-medium leading-tight">{a.label}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -258,41 +227,18 @@ function HomePage() {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => soon("Daily check-in")}>
-              <CheckCircle2 className="mr-2 h-4 w-4" /> Daily check-in
+            <Button size="sm" disabled={checkinMut.isPending} onClick={() => checkinMut.mutate()}>
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              {checkinMut.isPending ? "Checking in…" : "Daily check-in"}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => soon("Refer a friend")}>
-              <Users className="mr-2 h-4 w-4" /> Refer a friend
+            <Button asChild size="sm" variant="outline">
+              <Link to="/invite-friends">
+                <Users className="mr-2 h-4 w-4" /> Refer a friend
+              </Link>
             </Button>
           </div>
         </CardContent>
       </Card>
-
-      {/* Advanced tools */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Advanced tools</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {advancedTools.map((t) => (
-            <Card key={t.label} className="flex flex-col">
-              <CardHeader className="pb-2">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                  <CardTitle className="flex min-w-0 items-center gap-2 text-base">
-                    <t.icon className="h-4 w-4 shrink-0 text-primary" />
-                    <span className="truncate">{t.label}</span>
-                  </CardTitle>
-                  <Badge variant="secondary" className="shrink-0">Soon</Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col justify-between gap-3">
-                <p className="text-sm text-muted-foreground">{t.desc}</p>
-                <Button size="sm" variant="outline" onClick={() => soon(t.label)}>
-                  Open
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }
