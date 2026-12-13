@@ -1,6 +1,8 @@
 # Current work
-- [x] Simplify home and add forwarding, tools, how-to, invite and FAQ pages.
-- [x] Restyle pricing, login, legal pages and all signed-in sections without changing logic.
-- [x] Review privacy and terms; verify public navigation and mobile layout.
+- [x] Remove unfinished Home, rule modifier and Profile controls; connect existing actions to real pages.
+- [x] Wire Home daily check-in to the existing rewards claim with real success/error messages.
+- [x] Add optional external Telegram link configuration; hide news row while empty.
+- [x] Check imports, dead-button wording and typecheck; obtain independent review.
+- [ ] Live signed-in Home/Profile/Rules and real check-in verification — blocked by unavailable preview sign-in; no backend or auth changes authorized.
 
-Verification note: Public page navigation, pricing periods and mobile widths passed in the browser. Signed-in visual checks could not run because preview sign-in is unavailable; forwarding and account logic were not changed.
+Review note: Claude is not connected here. Independent review suggestions to change wallet destinations and plan gating contradicted this task and were not applied.
