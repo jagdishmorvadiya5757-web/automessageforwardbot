@@ -14,3 +14,5 @@
 - Public section guides use their own routes with SitePage and shared site-content; home only previews them. Why: keep the landing page concise and detailed guidance discoverable.
 
 - External Telegram link constants live in src/config/links.ts; render their rows only for nonempty values and open them in a new tab. Why: one place to configure optional external destinations without dead rows.
+- Per-user settings (pause-all, time zone) are columns on public.profiles, read and written through profile.functions.ts and exposed to the worker in the rules feed; zone list and offset maths live in src/lib/timezones.ts. Why: one row per user, no duplicate settings table, and the worker gets settings from the feed it already polls.
+- Database changes for the self-hosted Oracle Postgres are numbered, re-runnable SQL files in deploy/oracle-postgres that the owner runs by hand; server code must tolerate missing columns until then. Why: migrations do not run automatically there.

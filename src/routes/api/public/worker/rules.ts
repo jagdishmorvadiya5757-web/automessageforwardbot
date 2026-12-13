@@ -50,6 +50,18 @@ export const Route = createFileRoute("/api/public/worker/rules")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const ent = await loadEntitlements(auth.userId);
+        // Account-wide settings for the worker; defaults apply until 10_user_settings.sql is run.
+        const settings = await supabaseAdmin
+          .from("profiles")
+          .select("global_paused, timezone" as never)
+          .eq("id", auth.userId)
+          .maybeSingle();
+        const settingsRow = (settings.error ? {} : (settings.data ?? {})) as {
+          global_paused?: boolean;
+          timezone?: string;
+        };
+        const global_paused = settingsRow.global_paused === true;
+        const timezone = settingsRow.timezone || "Asia/Kolkata";
         let lastError = "Failed to load rules";
         for (const columns of COLUMN_SETS) {
           const { data, error } = await supabaseAdmin
@@ -61,7 +73,7 @@ export const Route = createFileRoute("/api/public/worker/rules")({
             const rules = (data ?? []).map((rule) =>
               gateRule({ ...DEFAULTS, ...(rule as unknown as Record<string, unknown>) }, ent),
             );
-            return Response.json({ rules });
+            return Response.json({ rules, global_paused, timezone });
           }
           lastError = error.message;
           if (!isMissingColumn(error.message)) break;

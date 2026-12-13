@@ -39,8 +39,10 @@ import {
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { UPGRADE_HINT } from "@/lib/plan-limits";
+import { getMySettings, updateMySettings, type MySettings } from "@/lib/profile.functions";
+import { tzOffsetMinutes } from "@/lib/timezones";
 import { toast } from "sonner";
-import { Plus, Trash2, Pencil, ArrowRight, RotateCcw, Check, ChevronsUpDown, Search, Lock } from "lucide-react";
+import { Plus, Trash2, Pencil, ArrowRight, RotateCcw, Check, ChevronsUpDown, Search, Lock, PauseCircle } from "lucide-react";
 
 type Rule = RuleRow;
 type Channel = ChannelRow;
@@ -119,6 +121,24 @@ function RulesPage() {
   const stopBackfillFn = useServerFn(stopBackfill);
   const entFn = useServerFn(getMyEntitlements);
   const { data: ent } = useQuery({ queryKey: ["entitlements"], queryFn: () => entFn() });
+  const settingsFn = useServerFn(getMySettings);
+  const updateSettingsFn = useServerFn(updateMySettings);
+  const { data: settings } = useQuery({ queryKey: ["my-settings"], queryFn: () => settingsFn() });
+  const resume = useMutation({
+    mutationFn: () => updateSettingsFn({ data: { globalPaused: false } }),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ["my-settings"] });
+      const prev = qc.getQueryData<MySettings>(["my-settings"]);
+      if (prev) qc.setQueryData<MySettings>(["my-settings"], { ...prev, globalPaused: false });
+      return { prev };
+    },
+    onSuccess: () => toast.success("Forwarding resumed"),
+    onError: (e: Error, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["my-settings"], ctx.prev);
+      toast.error("Could not resume", { description: e.message });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["my-settings"] }),
+  });
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Rule | null>(null);
@@ -156,7 +176,9 @@ function RulesPage() {
         schedule_start: form.schedule_enabled ? form.schedule_start : null,
         schedule_end: form.schedule_enabled ? form.schedule_end : null,
         schedule_days: form.schedule_enabled ? form.schedule_days : [],
-        schedule_tz_offset: -new Date().getTimezoneOffset(),
+        // New rules use the saved time zone; edits keep the existing behaviour.
+        schedule_tz_offset:
+          !editing && settings ? tzOffsetMinutes(settings.timezone) : -new Date().getTimezoneOffset(),
         only_video_with_caption: form.media_filter === "video_caption",
         media_filter: form.media_filter,
         header_text: form.header_text || null,
@@ -273,6 +295,20 @@ function RulesPage() {
 
   return (
     <div className="space-y-6">
+      {settings?.globalPaused && (
+        <div
+          role="status"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-warning bg-warning/20 px-4 py-3 text-foreground"
+        >
+          <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+            <PauseCircle className="h-4 w-4 shrink-0" />
+            <span className="min-w-0">All forwarding is paused. Resume from Profile.</span>
+          </p>
+          <Button size="sm" className="shrink-0" disabled={resume.isPending} onClick={() => resume.mutate()}>
+            Resume
+          </Button>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">Forwarding rules</h1>
@@ -367,6 +403,11 @@ function RulesPage() {
                 </div>
                 {form.schedule_enabled && (
                   <>
+                    {!editing && settings && (
+                      <p className="text-xs text-muted-foreground">
+                        Times use your saved time zone: {settings.timezone}. Change it in Profile.
+                      </p>
+                    )}
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
                         <Label className="text-xs">Start time</Label>

@@ -5,7 +5,18 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { clearStoredSession, getStoredUser } from "@/lib/direct-session";
 import { getMySubscription } from "@/lib/subscription.functions";
-import { getMyProfile, updateMyProfile } from "@/lib/profile.functions";
+import {
+  getMyProfile,
+  getMySettings,
+  updateMyProfile,
+  updateMySettings,
+  type MySettings,
+} from "@/lib/profile.functions";
+import { TIMEZONES, isKnownTimezone } from "@/lib/timezones";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { NEWS_CHANNEL_URL } from "@/config/links";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +41,7 @@ import {
   Pencil,
   Camera,
   Loader2,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 
@@ -83,6 +95,36 @@ function ProfilePage() {
       qc.invalidateQueries({ queryKey: ["my-profile"] });
     },
     onError: (e) => toast.error("Save failed", { description: (e as Error).message }),
+  });
+
+  const fetchSettings = useServerFn(getMySettings);
+  const saveSettings = useServerFn(updateMySettings);
+  const { data: settings } = useQuery({
+    queryKey: ["my-settings"],
+    queryFn: () => fetchSettings(),
+  });
+
+  // Optimistic save: the control changes at once and rolls back if the save fails.
+  const settingsMut = useMutation({
+    mutationFn: (patch: Partial<MySettings>) => saveSettings({ data: patch }),
+    onMutate: async (patch) => {
+      await qc.cancelQueries({ queryKey: ["my-settings"] });
+      const prev = qc.getQueryData<MySettings>(["my-settings"]);
+      if (prev) qc.setQueryData<MySettings>(["my-settings"], { ...prev, ...patch });
+      return { prev };
+    },
+    onSuccess: (_r, patch) => {
+      if (patch.globalPaused !== undefined) {
+        toast.success(patch.globalPaused ? "All forwarding paused" : "Forwarding resumed");
+      } else {
+        toast.success("Time zone saved");
+      }
+    },
+    onError: (e, _patch, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["my-settings"], ctx.prev);
+      toast.error("Could not save", { description: (e as Error).message });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["my-settings"] }),
   });
 
   function pickAvatar(file: File | undefined) {
@@ -234,6 +276,59 @@ function ProfilePage() {
               </div>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Forwarding settings */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-primary" /> Forwarding settings
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="min-w-0">
+              <Label htmlFor="pf-pause">Pause all forwarding</Label>
+              <p className="text-xs text-muted-foreground">
+                Stops every rule at once. Your rules keep their own on/off state.
+              </p>
+            </div>
+            <Switch
+              id="pf-pause"
+              className="shrink-0"
+              checked={settings?.globalPaused ?? false}
+              disabled={!settings}
+              onCheckedChange={(v) => settingsMut.mutate({ globalPaused: v })}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="pf-timezone">Time zone</Label>
+            <Select
+              value={settings?.timezone ?? ""}
+              disabled={!settings}
+              onValueChange={(v) => {
+                if (v !== settings?.timezone) settingsMut.mutate({ timezone: v });
+              }}
+            >
+              <SelectTrigger id="pf-timezone" className="w-full">
+                <SelectValue placeholder="Loading…" />
+              </SelectTrigger>
+              <SelectContent>
+                {settings && !isKnownTimezone(settings.timezone) && (
+                  <SelectItem value={settings.timezone}>{settings.timezone}</SelectItem>
+                )}
+                {TIMEZONES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Used as the default for new rule schedules.
+            </p>
+          </div>
         </CardContent>
       </Card>
 
