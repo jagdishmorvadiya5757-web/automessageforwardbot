@@ -2,12 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/oracle-auth-middleware";
 import { z } from "zod";
 import { DEFAULT_TIMEZONE, isKnownTimezone } from "@/lib/timezones";
+import { isRealName, NAME_MAX, NAME_MIN } from "@/lib/display-name";
 
 export type MyProfile = {
   name: string | null;
   email: string | null;
   avatarUrl: string | null;
   phone: string | null;
+  /** Public account ID (FF-XXXXXXXX); null until 11_public_id_and_name.sql has run. */
+  publicId: string | null;
 };
 
 export const getMyProfile = createServerFn({ method: "GET" })
@@ -31,11 +34,19 @@ export const getMyProfile = createServerFn({ method: "GET" })
       .eq("user_id", userId)
       .limit(1)
       .maybeSingle();
+    let publicId: string | null = null;
+    try {
+      const { ensurePublicId } = await import("./public-id.server");
+      publicId = await ensurePublicId(supabaseAdmin, userId);
+    } catch {
+      publicId = null;
+    }
     return {
       name: row.display_name ?? null,
       email: row.email ?? null,
       avatarUrl: row.avatar_url ?? null,
       phone: (ses as { phone: string | null } | null)?.phone ?? null,
+      publicId,
     };
   });
 
@@ -44,34 +55,30 @@ export const updateMyProfile = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
-        name: z.string().trim().min(1).max(60),
-        email: z.string().trim().email().max(255).or(z.literal("")),
+        name: z
+          .string()
+          .trim()
+          .refine(isRealName, `Enter your name (${NAME_MIN}-${NAME_MAX} characters, not a phone number)`),
+        email: z.string().trim().email().max(255).or(z.literal("")).optional(),
         // Small resized data URL from the browser (max ~300KB).
-        avatarUrl: z.string().max(400_000).startsWith("data:image/").or(z.literal("")).nullable(),
+        avatarUrl: z.string().max(400_000).startsWith("data:image/").or(z.literal("")).nullable().optional(),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = (context as any).userId as string;
-    const { error } = await supabaseAdmin
-      .from("profiles")
-      .upsert(
-        {
-          id: userId,
-          display_name: data.name,
-          email: data.email || null,
-          avatar_url: data.avatarUrl || null,
-        } as never,
-        { onConflict: "id" },
-      );
-    if (error) {
-      throw new Error(
-        /column/i.test(error.message)
-          ? "Profile update needs the latest database update (07_profile_and_blocking.sql)."
-          : error.message,
-      );
+    const patch: Record<string, unknown> = { id: userId, display_name: data.name };
+    if (data.email !== undefined) patch["email"] = data.email || null;
+    if (data.avatarUrl !== undefined) patch["avatar_url"] = data.avatarUrl || null;
+    let { error } = await supabaseAdmin.from("profiles").upsert(patch as never, { onConflict: "id" });
+    if (error && /column|schema cache/i.test(error.message)) {
+      // Optional columns not migrated yet: still save the name.
+      ({ error } = await supabaseAdmin
+        .from("profiles")
+        .upsert({ id: userId, display_name: data.name } as never, { onConflict: "id" }));
     }
+    if (error) throw new Error(error.message);
     return { ok: true };
   });
 

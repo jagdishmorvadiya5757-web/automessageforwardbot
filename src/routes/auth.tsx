@@ -58,7 +58,7 @@ export function saveSessionAndGo(session: unknown) {
   if (!ref) throw new Error("Session storage is unavailable in this browser.");
   window.localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify(session));
   toast.success("Welcome!");
-  window.location.href = "/app";
+  window.location.href = "/app/home";
 }
 
 function AuthPage() {

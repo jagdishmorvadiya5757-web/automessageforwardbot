@@ -58,7 +58,7 @@ function WalletPage() {
     if (!Number.isInteger(value) || value <= 0) return toast.error("Enter a whole number of credits");
     setSending(true);
     try {
-      const res = await transferFn({ data: { toUserId: to.trim(), amount: value, note: note || undefined } });
+      const res = await transferFn({ data: { to: to.trim(), amount: value, note: note || undefined } });
       if (!res.success) toast.error(res.message);
       else {
         toast.success(`Sent ${value} credits`);
@@ -116,7 +116,7 @@ function WalletPage() {
         <CardContent className="space-y-3">
           <div className="space-y-2">
             <Label>Recipient account ID</Label>
-            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" />
+            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="FF-XXXXXXXX" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">

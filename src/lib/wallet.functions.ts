@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/oracle-auth-middleware";
 import { z } from "zod";
+import { normalizePublicId } from "@/lib/public-id";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type WalletSummary = {
   balance: number;
@@ -52,7 +55,7 @@ export const transferCredits = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
-        toUserId: z.string().uuid("Enter a valid account ID"),
+        to: z.string().trim().min(1, "Enter the recipient account ID").max(64),
         amount: z.number().int().min(1).max(100000),
         note: z.string().max(140).optional(),
       })
@@ -60,9 +63,21 @@ export const transferCredits = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // The recipient is a public ID (FF-XXXXXXXX); an internal ID is still accepted.
+    let toUserId: string | null = null;
+    if (UUID_RE.test(data.to)) {
+      toUserId = data.to.toLowerCase();
+    } else {
+      const publicId = normalizePublicId(data.to);
+      if (publicId) {
+        const { userIdFromPublicId } = await import("./public-id.server");
+        toUserId = await userIdFromPublicId(supabaseAdmin, publicId);
+      }
+    }
+    if (!toUserId) return { success: false, message: "No account with that ID", balance: 0 };
     const { data: rows, error } = await supabaseAdmin.rpc("transfer_credits", {
       _from: context.userId,
-      _to: data.toUserId,
+      _to: toUserId,
       _amount: data.amount,
       _note: data.note ?? undefined,
     });

@@ -21,12 +21,14 @@ The worker on the Oracle VM was not changed. Until it is, the pause switch is sa
 - For schedule checks, compute the current time with the user's `timezone` (e.g. `zoneinfo.ZoneInfo`) instead of the fixed `schedule_tz_offset`; fall back to `schedule_tz_offset` when `timezone` is missing or invalid.
 
 # Home redesign, public IDs, name onboarding, user/admin panels
-Stopped early (credits ran out). Only the groundwork is in; no screen has changed yet.
-- [x] `deploy/oracle-postgres/11_public_id_and_name.sql`: `profiles.public_id` (unique, FF-XXXXXXXX), auto-fill trigger, backfill of existing users. Not yet run on the Oracle VM; nothing reads the column yet.
-- [x] Helpers: `src/lib/public-id.ts`, `public-id.server.ts`, `display-name.ts` (name rule 2-40, phone mask), `plan-display.ts`, `page-head.ts`, `avatar-image.ts`, `admin-guard.server.ts`, admin colours in `src/styles.css`, tests in `account-identity.test.ts`.
-- [ ] Profile server functions return/ensure `public_id`; name rule 2-40; wallet transfer by public ID.
-- [ ] Home redesign (remove Server and Start time rows, "Hi, <name>", ID chip, plan card, masked phone card).
-- [ ] `/welcome` name step before Home; sign-in lands on `/app/home`.
-- [ ] User panel: 8 sections, hamburger drawer, Activity with rule filter, Wallet moved into Rewards, Plan page limits/comparison.
-- [ ] Admin panel at `/admin/*` with its own dark layout, guarded server-side by the existing admin role; `/app/admin`, `/app/health`, `/app/worker`, `/app/wallet` redirect.
-- [ ] Owner-only "Switch side" control; admin Users search by public ID and user profile view.
+Stopped again part-way (credits ran out). SQL to run on the Oracle VM: `sudo -u postgres psql -d forwardflow -f deploy/oracle-postgres/11_public_id_and_name.sql`.
+- [x] `11_public_id_and_name.sql` and helpers (public ID, name rule, phone mask, admin colours).
+- [x] Profile server functions return/ensure `public_id`; name rule 2-40 and not phone-like; wallet transfer by public ID ("No account with that ID").
+- [x] Server functions ready but not yet used by a screen: `getMyActivity` (logs.functions), `getAdminUserDetail` and `listAllForwardingLogs` (admin.functions, behind assertAdmin); admin users list carries `publicId`.
+- [x] `/welcome` name step; app layout sends users without a real name there; sign-in lands on `/app/home`.
+- [x] User layout: 8 sections, hamburger drawer, tab row, no admin links; owner-only "Switch side" (server-confirmed).
+- [x] `/admin` shell guarded server-side (non-admins go to `/app/home`), showing the overview. Interim: its other links still open the old `/app/admin`, `/app/health`, `/app/worker` pages.
+- [ ] Home redesign (still shows Server/Start time rows and the internal ID; use `PublicIdChip`, `MaskedPhone`, `UserAvatar`, plan-display, real reward data).
+- [ ] Activity page with rule filter and counters; Wallet section inside Rewards and `/app/wallet` redirect; Plan page limits/comparison; Profile (public ID chip, masked phone, 2-40 name input, wallet links).
+- [ ] Admin pages under `/admin/*` (Users + user detail, Payments & Plans, Announcements, Maintenance, Health, Worker, Logs) with sidebar layout; redirect the old admin URLs.
+- [ ] Signed-in check of every screen above (preview sign-in unavailable so far).

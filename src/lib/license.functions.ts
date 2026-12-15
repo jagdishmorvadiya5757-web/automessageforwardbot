@@ -153,6 +153,13 @@ export const listUsersAdmin = createServerFn({ method: "GET" })
       ? await supabaseAdmin.from("profiles").select("id, display_name").in("id", ids)
       : { data: [] as { id: string; display_name: string | null }[] };
     const names = Object.fromEntries((profiles ?? []).map((p) => [p.id, p.display_name]));
+    // Tolerates the public_id column being absent until 11_public_id_and_name.sql has run.
+    const pidRes = ids.length
+      ? await (supabaseAdmin as any).from("profiles").select("id, public_id").in("id", ids)
+      : { data: [], error: null };
+    const publicIds: Record<string, string | null> = pidRes.error
+      ? {}
+      : Object.fromEntries(((pidRes.data ?? []) as any[]).map((p) => [p.id, p.public_id ?? null]));
 
     const { data: sessions } = ids.length
       ? await supabaseAdmin.from("telegram_sessions").select("user_id, status").in("user_id", ids)
@@ -177,6 +184,7 @@ export const listUsersAdmin = createServerFn({ method: "GET" })
     return (subs ?? []).map((s) => ({
       userId: s.user_id,
       name: names[s.user_id] ?? null,
+      publicId: publicIds[s.user_id] ?? null,
       plan: s.plan,
       trialEndsAt: s.trial_ends_at,
       subscriptionEndsAt: s.subscription_ends_at,
