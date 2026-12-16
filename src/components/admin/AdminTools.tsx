@@ -23,153 +23,172 @@ const ACTION_LABELS: Record<string, string> = {
   user_unblocked: "User unblock",
 };
 
-export function AdminTools() {
+/** Shared data and save helper for the admin system cards; each card uses the same cached query. */
+function useAdminTools() {
   const qc = useQueryClient();
   const fn = useServerFn(getAdminTools);
   const q = useQuery({ queryKey: ["admin-tools"], queryFn: () => fn(), retry: false });
-  const maintFn = useServerFn(setMaintenance);
-  const annFn = useServerFn(createAnnouncement);
-  const toggleFn = useServerFn(setAnnouncementActive);
-  const cleanFn = useServerFn(runLogCleanupNow);
-
-  const [mOn, setMOn] = useState(false);
-  const [mMsg, setMMsg] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [tone, setTone] = useState<"info" | "success" | "warning">("info");
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (q.data) {
-      setMOn(q.data.maintenance.enabled);
-      setMMsg(q.data.maintenance.message);
-    }
-  }, [q.data]);
-
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["admin-tools"] });
-    qc.invalidateQueries({ queryKey: ["system-notices"] });
-  };
   async function run(f: () => Promise<unknown>, ok: string) {
     setBusy(true);
     try {
       await f();
       toast.success(ok);
-      refresh();
+      qc.invalidateQueries({ queryKey: ["admin-tools"] });
+      qc.invalidateQueries({ queryKey: ["system-notices"] });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
+  return { q, d: q.data, busy, run };
+}
 
-  const d = q.data;
+/** Shown when the admin tables are missing on the server. */
+export function AdminSetupNotice() {
+  const { q, d } = useAdminTools();
+  if (!q.isError && !d?.setupNeeded) return null;
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Broadcast & system</h1>
-      {(q.isError || d?.setupNeeded) && (
-        <Card className="border-destructive/50">
-          <CardContent className="p-3 text-sm text-destructive">
-            Server par database update chahiye (09_admin_tools.sql). {q.isError && (q.error as Error).message}
-          </CardContent>
-        </Card>
-      )}
+    <Card className="border-destructive/50">
+      <CardContent className="p-3 text-sm text-destructive">
+        Server par database update chahiye (09_admin_tools.sql). {q.isError && (q.error as Error).message}
+      </CardContent>
+    </Card>
+  );
+}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Sabhi users ko message</CardTitle>
-          <CardDescription>Har user ke dashboard ke upar dikhega.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Input placeholder="Title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
-          <Textarea placeholder="Message" value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} />
-          <div className="flex flex-wrap gap-2">
-            {(["info", "success", "warning"] as const).map((t) => (
-              <Button key={t} size="sm" variant={tone === t ? "default" : "outline"} onClick={() => setTone(t)}>
-                {t === "info" ? "Info" : t === "success" ? "Offer" : "Warning"}
-              </Button>
-            ))}
-          </div>
-          <Button
-            disabled={busy || !title.trim()}
-            onClick={() =>
-              run(async () => {
-                await annFn({ data: { title, body, tone } });
-                setTitle("");
-                setBody("");
-              }, "Message sabko bhej diya")
-            }
-          >
-            Send to all users
-          </Button>
-          <div className="space-y-2 pt-2">
-            {d?.announcements.map((a) => (
-              <div key={a.id} className="flex items-center gap-2 rounded-md border p-2 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{a.title}</p>
-                  <p className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString()}</p>
-                </div>
-                <Switch
-                  checked={a.active}
-                  disabled={busy}
-                  onCheckedChange={(v) => run(() => toggleFn({ data: { id: a.id, active: v } }), v ? "Dikh raha hai" : "Chhupa diya")}
-                />
+export function AnnouncementsCard() {
+  const { d, busy, run } = useAdminTools();
+  const annFn = useServerFn(createAnnouncement);
+  const toggleFn = useServerFn(setAnnouncementActive);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [tone, setTone] = useState<"info" | "success" | "warning">("info");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Sabhi users ko message</CardTitle>
+        <CardDescription>Har user ke dashboard ke upar dikhega.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <Input placeholder="Title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+        <Textarea placeholder="Message" value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          {(["info", "success", "warning"] as const).map((t) => (
+            <Button key={t} size="sm" variant={tone === t ? "default" : "outline"} onClick={() => setTone(t)}>
+              {t === "info" ? "Info" : t === "success" ? "Offer" : "Warning"}
+            </Button>
+          ))}
+        </div>
+        <Button
+          disabled={busy || !title.trim()}
+          onClick={() =>
+            run(async () => {
+              await annFn({ data: { title, body, tone } });
+              setTitle("");
+              setBody("");
+            }, "Message sabko bhej diya")
+          }
+        >
+          Send to all users
+        </Button>
+        <div className="space-y-2 pt-2">
+          {d?.announcements.length === 0 && (
+            <p className="text-sm text-muted-foreground">Abhi koi message nahi bheja.</p>
+          )}
+          {d?.announcements.map((a) => (
+            <div key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border p-2 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{a.title}</p>
+                <p className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleString()}</p>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Maintenance mode</CardTitle>
-          <CardDescription>ON karne par naye users sign in nahi kar paayenge aur sabko notice dikhega. Forwarding chalti rahegi.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Switch checked={mOn} onCheckedChange={setMOn} />
-            <span className="text-sm">{mOn ? "ON" : "OFF"}</span>
-          </div>
-          <Input placeholder="Notice (optional)" value={mMsg} maxLength={300} onChange={(e) => setMMsg(e.target.value)} />
-          <Button disabled={busy} onClick={() => run(() => maintFn({ data: { enabled: mOn, message: mMsg } }), "Save ho gaya")}>
-            Save
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Purane logs</CardTitle>
-          <CardDescription>
-            {d?.cleanup.retentionDays ?? 30} din se purani activity apne aap delete hoti hai (har 6 ghante check).
-            {d?.cleanup.at && ` Last: ${new Date(d.cleanup.at).toLocaleString()} · ${d.cleanup.deleted ?? 0} delete.`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="outline" disabled={busy} onClick={() => run(() => cleanFn(), "Cleanup ho gaya")}>
-            Abhi clean karo
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Admin record</CardTitle>
-          <CardDescription>Admin ne kya-kya badla (last 100).</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-1">
-          {d?.audit.length === 0 && <p className="text-sm text-muted-foreground">Abhi koi record nahi.</p>}
-          {d?.audit.map((r) => (
-            <div key={r.id} className="flex items-center justify-between gap-2 border-b py-1.5 text-sm last:border-0">
-              <Badge variant="outline">{ACTION_LABELS[r.action] ?? r.action}</Badge>
-              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                {Object.values(r.detail ?? {}).filter(Boolean).join(" · ")}
-              </span>
-              <span className="shrink-0 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
+              <Switch
+                checked={a.active}
+                disabled={busy}
+                aria-label={`Show "${a.title}"`}
+                onCheckedChange={(v) => run(() => toggleFn({ data: { id: a.id, active: v } }), v ? "Dikh raha hai" : "Chhupa diya")}
+              />
             </div>
           ))}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function MaintenanceCard() {
+  const { d, busy, run } = useAdminTools();
+  const maintFn = useServerFn(setMaintenance);
+  const [mOn, setMOn] = useState(false);
+  const [mMsg, setMMsg] = useState("");
+  useEffect(() => {
+    if (d) {
+      setMOn(d.maintenance.enabled);
+      setMMsg(d.maintenance.message);
+    }
+  }, [d]);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Maintenance mode</CardTitle>
+        <CardDescription>ON karne par naye users sign in nahi kar paayenge aur sabko notice dikhega. Forwarding chalti rahegi.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Switch id="maintenance-switch" checked={mOn} onCheckedChange={setMOn} aria-label="Maintenance mode" />
+          <span className="text-sm">{mOn ? "ON" : "OFF"}</span>
+        </div>
+        <Input placeholder="Notice (optional)" value={mMsg} maxLength={300} onChange={(e) => setMMsg(e.target.value)} />
+        <Button disabled={busy || !d} onClick={() => run(() => maintFn({ data: { enabled: mOn, message: mMsg } }), "Save ho gaya")}>
+          Save
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function LogCleanupCard() {
+  const { d, busy, run } = useAdminTools();
+  const cleanFn = useServerFn(runLogCleanupNow);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Purane logs</CardTitle>
+        <CardDescription>
+          {d?.cleanup.retentionDays ?? 30} din se purani activity apne aap delete hoti hai (har 6 ghante check).
+          {d?.cleanup.at && ` Last: ${new Date(d.cleanup.at).toLocaleString()} · ${d.cleanup.deleted ?? 0} delete.`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="outline" disabled={busy} onClick={() => run(() => cleanFn(), "Cleanup ho gaya")}>
+          Abhi clean karo
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function AuditCard() {
+  const { d } = useAdminTools();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Admin record</CardTitle>
+        <CardDescription>Admin ne kya-kya badla (last 100).</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-1">
+        {d?.audit.length === 0 && <p className="text-sm text-muted-foreground">Abhi koi record nahi.</p>}
+        {d?.audit.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-1.5 text-sm last:border-0">
+            <Badge variant="outline">{ACTION_LABELS[r.action] ?? r.action}</Badge>
+            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+              {Object.values(r.detail ?? {}).filter(Boolean).join(" · ")}
+            </span>
+            <span className="shrink-0 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }

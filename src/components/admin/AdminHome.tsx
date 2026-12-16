@@ -6,11 +6,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Users, CreditCard, KeyRound, Link2, Activity, Send, AlertTriangle,
+  Users, CreditCard, KeyRound, Activity, AlertTriangle, Megaphone, Wrench, ScrollText,
   UserPlus, Ban, Server, RefreshCw, ChevronRight,
 } from "lucide-react";
-
-type Props = { onOpen: (section: string) => void };
 
 function Stat({ label, value, sub, tone }: { label: string; value: number | string; sub?: string; tone?: "bad" | "good" }) {
   return (
@@ -24,7 +22,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: number | stri
   );
 }
 
-export function AdminHome({ onOpen }: Props) {
+export function AdminHome() {
   const fn = useServerFn(getAdminOverview);
   const q = useQuery({
     queryKey: ["admin-overview"],
@@ -35,12 +33,14 @@ export function AdminHome({ onOpen }: Props) {
   const d = q.data;
 
   const sections = [
-    { id: "users", title: "Users", desc: "Sab users, plan, rules, block", icon: Users, badge: d ? `${d.users.total}` : undefined },
-    { id: "plans", title: "Plans", desc: "Price, perks, payment link", icon: CreditCard },
-    { id: "keys", title: "License keys", desc: "Keys banao aur dekho", icon: KeyRound },
-    { id: "claims", title: "Claim links", desc: "Multi-use promo codes", icon: Link2 },
-    { id: "tools", title: "Broadcast & system", desc: "Sabko message, maintenance, record, log cleanup", icon: Send },
-  ];
+    { to: "/admin/users", title: "Users", desc: "Sab users, plan, rules, block", icon: Users, badge: d ? `${d.users.total}` : undefined },
+    { to: "/admin/plans", title: "Payments & Plans", desc: "Price, perks, claim links, keys", icon: CreditCard, badge: undefined },
+    { to: "/admin/announcements", title: "Announcements", desc: "Sabko message bhejo", icon: Megaphone, badge: undefined },
+    { to: "/admin/maintenance", title: "Maintenance", desc: "Maintenance mode on/off", icon: Wrench, badge: undefined },
+    { to: "/admin/health", title: "System health", desc: "Worker, database, copy report", icon: Activity, badge: undefined },
+    { to: "/admin/worker", title: "Worker", desc: "Heartbeat, token, deploy steps", icon: Server, badge: undefined },
+    { to: "/admin/logs", title: "Logs", desc: "Forwarding logs, admin record", icon: ScrollText, badge: undefined },
+  ] as const;
 
   return (
     <div className="space-y-5">
@@ -91,9 +91,9 @@ export function AdminHome({ onOpen }: Props) {
         <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Manage</h2>
         <div className="grid grid-cols-2 gap-3">
           {sections.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => onOpen(s.id)}
+            <Link
+              key={s.to}
+              to={s.to}
               className="rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/60 hover:bg-accent"
             >
               <div className="flex items-center justify-between">
@@ -102,33 +102,23 @@ export function AdminHome({ onOpen }: Props) {
               </div>
               <p className="mt-3 font-medium">{s.title}</p>
               <p className="text-xs text-muted-foreground">{s.desc}</p>
-            </button>
+            </Link>
           ))}
-          <Link
-            to="/app/health"
-            className="rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/60 hover:bg-accent"
-          >
-            <Activity className="h-6 w-6 text-primary" />
-            <p className="mt-3 font-medium">Health & logs</p>
-            <p className="text-xs text-muted-foreground">Worker, logs, copy report</p>
-          </Link>
-          <Link
-            to="/app/logs"
-            className="rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/60 hover:bg-accent"
-          >
-            <Send className="h-6 w-6 text-primary" />
-            <p className="mt-3 font-medium">Activity</p>
-            <p className="text-xs text-muted-foreground">Forward history</p>
-          </Link>
         </div>
       </div>
 
       <div>
         <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Quick actions</h2>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => onOpen("keys")}><KeyRound className="mr-1 h-4 w-4" /> New key</Button>
-          <Button size="sm" variant="outline" onClick={() => onOpen("users")}><UserPlus className="mr-1 h-4 w-4" /> Give plan</Button>
-          <Button size="sm" variant="outline" onClick={() => onOpen("users")}><Ban className="mr-1 h-4 w-4" /> Block user</Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/admin/plans" search={{ tab: "keys" }}><KeyRound className="mr-1 h-4 w-4" /> New key</Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/admin/users"><UserPlus className="mr-1 h-4 w-4" /> Give plan</Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/admin/users"><Ban className="mr-1 h-4 w-4" /> Block user</Link>
+          </Button>
         </div>
       </div>
 
@@ -145,7 +135,7 @@ export function AdminHome({ onOpen }: Props) {
               </div>
             ))}
           </div>
-          <Link to="/app/health" className="mt-1 inline-flex items-center text-xs text-primary">
+          <Link to="/admin/logs" className="mt-1 inline-flex items-center text-xs text-primary">
             Saare logs <ChevronRight className="h-3 w-3" />
           </Link>
         </div>
