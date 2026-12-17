@@ -1,3 +1,4 @@
+import { WalletSection } from "@/components/account/WalletSection";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -210,6 +211,7 @@ function RewardsPage() {
           )}
         </CardContent>
       </Card>
+      <WalletSection />
     </div>
   );
 }

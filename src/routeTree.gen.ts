@@ -28,6 +28,13 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedWelcomeRouteImport } from './routes/_authenticated/welcome'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminAnnouncementsRouteImport } from './routes/_authenticated/admin.announcements'
+import { Route as AuthenticatedAdminHealthRouteImport } from './routes/_authenticated/admin.health'
+import { Route as AuthenticatedAdminLogsRouteImport } from './routes/_authenticated/admin.logs'
+import { Route as AuthenticatedAdminMaintenanceRouteImport } from './routes/_authenticated/admin.maintenance'
+import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
+import { Route as AuthenticatedAdminWorkerRouteImport } from './routes/_authenticated/admin.worker'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/app.admin'
 import { Route as AuthenticatedAppChannelsRouteImport } from './routes/_authenticated/app.channels'
@@ -40,6 +47,7 @@ import { Route as AuthenticatedAppProfileRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppRewardsRouteImport } from './routes/_authenticated/app.rewards'
 import { Route as AuthenticatedAppWalletRouteImport } from './routes/_authenticated/app.wallet'
 import { Route as AuthenticatedAppWorkerRouteImport } from './routes/_authenticated/app.worker'
+import { Route as AuthenticatedAdminUsersIdRouteImport } from './routes/_authenticated/admin.users_.$id'
 import { Route as ApiPublicOracleAuthSplatRouteImport } from './routes/api/public/oracle-auth.$'
 import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay/webhook'
 import { Route as ApiPublicWorkerBackfillRouteImport } from './routes/api/public/worker/backfill'
@@ -147,6 +155,45 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminAnnouncementsRoute =
+  AuthenticatedAdminAnnouncementsRouteImport.update({
+    id: '/announcements',
+    path: '/announcements',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminHealthRoute =
+  AuthenticatedAdminHealthRouteImport.update({
+    id: '/health',
+    path: '/health',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminLogsRoute = AuthenticatedAdminLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminMaintenanceRoute =
+  AuthenticatedAdminMaintenanceRouteImport.update({
+    id: '/maintenance',
+    path: '/maintenance',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
+  id: '/plans',
+  path: '/plans',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminWorkerRoute =
+  AuthenticatedAdminWorkerRouteImport.update({
+    id: '/worker',
+    path: '/worker',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -208,6 +255,12 @@ const AuthenticatedAppWorkerRoute = AuthenticatedAppWorkerRouteImport.update({
   path: '/worker',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAdminUsersIdRoute =
+  AuthenticatedAdminUsersIdRouteImport.update({
+    id: '/users_/$id',
+    path: '/users/$id',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const ApiPublicOracleAuthSplatRoute =
   ApiPublicOracleAuthSplatRouteImport.update({
     id: '/api/public/oracle-auth/$',
@@ -293,6 +346,13 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/admin/announcements': typeof AuthenticatedAdminAnnouncementsRoute
+  '/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/admin/logs': typeof AuthenticatedAdminLogsRoute
+  '/admin/maintenance': typeof AuthenticatedAdminMaintenanceRoute
+  '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/admin/worker': typeof AuthenticatedAdminWorkerRoute
   '/app/admin': typeof AuthenticatedAppAdminRoute
   '/app/channels': typeof AuthenticatedAppChannelsRoute
   '/app/health': typeof AuthenticatedAppHealthRoute
@@ -306,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/app/worker': typeof AuthenticatedAppWorkerRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/oracle-auth/$': typeof ApiPublicOracleAuthSplatRoute
   '/api/public/razorpay/webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/worker/backfill': typeof ApiPublicWorkerBackfillRoute
@@ -335,6 +396,13 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/tools': typeof ToolsRoute
   '/welcome': typeof AuthenticatedWelcomeRoute
+  '/admin/announcements': typeof AuthenticatedAdminAnnouncementsRoute
+  '/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/admin/logs': typeof AuthenticatedAdminLogsRoute
+  '/admin/maintenance': typeof AuthenticatedAdminMaintenanceRoute
+  '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/admin/worker': typeof AuthenticatedAdminWorkerRoute
   '/app/admin': typeof AuthenticatedAppAdminRoute
   '/app/channels': typeof AuthenticatedAppChannelsRoute
   '/app/health': typeof AuthenticatedAppHealthRoute
@@ -348,6 +416,7 @@ export interface FileRoutesByTo {
   '/app/worker': typeof AuthenticatedAppWorkerRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/admin/users/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/oracle-auth/$': typeof ApiPublicOracleAuthSplatRoute
   '/api/public/razorpay/webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/worker/backfill': typeof ApiPublicWorkerBackfillRoute
@@ -381,6 +450,13 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/welcome': typeof AuthenticatedWelcomeRoute
+  '/_authenticated/admin/announcements': typeof AuthenticatedAdminAnnouncementsRoute
+  '/_authenticated/admin/health': typeof AuthenticatedAdminHealthRoute
+  '/_authenticated/admin/logs': typeof AuthenticatedAdminLogsRoute
+  '/_authenticated/admin/maintenance': typeof AuthenticatedAdminMaintenanceRoute
+  '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/admin/worker': typeof AuthenticatedAdminWorkerRoute
   '/_authenticated/app/admin': typeof AuthenticatedAppAdminRoute
   '/_authenticated/app/channels': typeof AuthenticatedAppChannelsRoute
   '/_authenticated/app/health': typeof AuthenticatedAppHealthRoute
@@ -394,6 +470,7 @@ export interface FileRoutesById {
   '/_authenticated/app/worker': typeof AuthenticatedAppWorkerRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/admin/users_/$id': typeof AuthenticatedAdminUsersIdRoute
   '/api/public/oracle-auth/$': typeof ApiPublicOracleAuthSplatRoute
   '/api/public/razorpay/webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/worker/backfill': typeof ApiPublicWorkerBackfillRoute
@@ -427,6 +504,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/welcome'
+    | '/admin/announcements'
+    | '/admin/health'
+    | '/admin/logs'
+    | '/admin/maintenance'
+    | '/admin/plans'
+    | '/admin/users'
+    | '/admin/worker'
     | '/app/admin'
     | '/app/channels'
     | '/app/health'
@@ -440,6 +524,7 @@ export interface FileRouteTypes {
     | '/app/worker'
     | '/admin/'
     | '/app/'
+    | '/admin/users/$id'
     | '/api/public/oracle-auth/$'
     | '/api/public/razorpay/webhook'
     | '/api/public/worker/backfill'
@@ -469,6 +554,13 @@ export interface FileRouteTypes {
     | '/terms'
     | '/tools'
     | '/welcome'
+    | '/admin/announcements'
+    | '/admin/health'
+    | '/admin/logs'
+    | '/admin/maintenance'
+    | '/admin/plans'
+    | '/admin/users'
+    | '/admin/worker'
     | '/app/admin'
     | '/app/channels'
     | '/app/health'
@@ -482,6 +574,7 @@ export interface FileRouteTypes {
     | '/app/worker'
     | '/admin'
     | '/app'
+    | '/admin/users/$id'
     | '/api/public/oracle-auth/$'
     | '/api/public/razorpay/webhook'
     | '/api/public/worker/backfill'
@@ -514,6 +607,13 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/welcome'
+    | '/_authenticated/admin/announcements'
+    | '/_authenticated/admin/health'
+    | '/_authenticated/admin/logs'
+    | '/_authenticated/admin/maintenance'
+    | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/users'
+    | '/_authenticated/admin/worker'
     | '/_authenticated/app/admin'
     | '/_authenticated/app/channels'
     | '/_authenticated/app/health'
@@ -527,6 +627,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/worker'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
+    | '/_authenticated/admin/users_/$id'
     | '/api/public/oracle-auth/$'
     | '/api/public/razorpay/webhook'
     | '/api/public/worker/backfill'
@@ -706,6 +807,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/announcements': {
+      id: '/_authenticated/admin/announcements'
+      path: '/announcements'
+      fullPath: '/admin/announcements'
+      preLoaderRoute: typeof AuthenticatedAdminAnnouncementsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/health': {
+      id: '/_authenticated/admin/health'
+      path: '/health'
+      fullPath: '/admin/health'
+      preLoaderRoute: typeof AuthenticatedAdminHealthRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/logs': {
+      id: '/_authenticated/admin/logs'
+      path: '/logs'
+      fullPath: '/admin/logs'
+      preLoaderRoute: typeof AuthenticatedAdminLogsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/maintenance': {
+      id: '/_authenticated/admin/maintenance'
+      path: '/maintenance'
+      fullPath: '/admin/maintenance'
+      preLoaderRoute: typeof AuthenticatedAdminMaintenanceRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/plans': {
+      id: '/_authenticated/admin/plans'
+      path: '/plans'
+      fullPath: '/admin/plans'
+      preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/users': {
+      id: '/_authenticated/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AuthenticatedAdminUsersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/worker': {
+      id: '/_authenticated/admin/worker'
+      path: '/worker'
+      fullPath: '/admin/worker'
+      preLoaderRoute: typeof AuthenticatedAdminWorkerRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
       path: '/'
@@ -789,6 +939,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/worker'
       preLoaderRoute: typeof AuthenticatedAppWorkerRouteImport
       parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/admin/users_/$id': {
+      id: '/_authenticated/admin/users_/$id'
+      path: '/users/$id'
+      fullPath: '/admin/users/$id'
+      preLoaderRoute: typeof AuthenticatedAdminUsersIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
     }
     '/api/public/oracle-auth/$': {
       id: '/api/public/oracle-auth/$'
@@ -878,11 +1035,27 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminAnnouncementsRoute: typeof AuthenticatedAdminAnnouncementsRoute
+  AuthenticatedAdminHealthRoute: typeof AuthenticatedAdminHealthRoute
+  AuthenticatedAdminLogsRoute: typeof AuthenticatedAdminLogsRoute
+  AuthenticatedAdminMaintenanceRoute: typeof AuthenticatedAdminMaintenanceRoute
+  AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
+  AuthenticatedAdminWorkerRoute: typeof AuthenticatedAdminWorkerRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminUsersIdRoute: typeof AuthenticatedAdminUsersIdRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminAnnouncementsRoute: AuthenticatedAdminAnnouncementsRoute,
+  AuthenticatedAdminHealthRoute: AuthenticatedAdminHealthRoute,
+  AuthenticatedAdminLogsRoute: AuthenticatedAdminLogsRoute,
+  AuthenticatedAdminMaintenanceRoute: AuthenticatedAdminMaintenanceRoute,
+  AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
+  AuthenticatedAdminWorkerRoute: AuthenticatedAdminWorkerRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminUsersIdRoute: AuthenticatedAdminUsersIdRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =
