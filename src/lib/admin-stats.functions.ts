@@ -26,11 +26,8 @@ export type WorkerDiagnostics = {
 };
 
 async function assertAdmin(context: { supabase: any; userId: string }) {
-  const { data } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (!data) throw new Error("Forbidden");
+  const { assertAdmin: check } = await import("./admin-guard.server");
+  await check(context);
 }
 
 export const getAdminStats = createServerFn({ method: "GET" })

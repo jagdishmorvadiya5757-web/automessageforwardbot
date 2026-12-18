@@ -77,7 +77,9 @@ export const getMyActivity = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .limit(COUNT_CAP),
     ]);
+    if (rulesRes.error) throw new Error(rulesRes.error.message);
     if (logsRes.error) throw new Error(logsRes.error.message);
+    if (tallyRes.error) throw new Error(tallyRes.error.message);
 
     const tallyRows = (tallyRes.data ?? []) as { rule_id: string | null; status: string }[];
     const tally = tallyByRule(tallyRows);

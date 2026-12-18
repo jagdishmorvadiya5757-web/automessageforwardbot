@@ -183,7 +183,7 @@ export function AuditCard() {
           <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-1.5 text-sm last:border-0">
             <Badge variant="outline">{ACTION_LABELS[r.action] ?? r.action}</Badge>
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-              {Object.values(r.detail ?? {}).filter(Boolean).join(" · ")}
+              {Object.entries(r.detail ?? {}).filter(([key, value]) => !/user.?id|^id$/i.test(key) && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(value))).map(([, value]) => value).filter(Boolean).join(" · ")}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</span>
           </div>

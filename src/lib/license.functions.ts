@@ -15,22 +15,20 @@ export type LicenseKeyRow = {
 };
 
 async function assertAdmin(context: { supabase: any; userId: string }) {
-  const { data, error } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error || !data) throw new Error("Forbidden");
+  const { assertAdmin: check } = await import("./admin-guard.server");
+  await check(context);
 }
 
 /** Is the current user an admin? Used to show/hide the admin nav. */
 export const amIAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    return { isAdmin: !!data };
+    try {
+      await assertAdmin(context);
+      return { isAdmin: true };
+    } catch {
+      return { isAdmin: false };
+    }
   });
 
 /** Redeem a license key for the signed-in user. */

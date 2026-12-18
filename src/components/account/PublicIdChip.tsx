@@ -9,9 +9,11 @@ export function PublicIdChip({ publicId }: { publicId: string | null | undefined
   return (
     <button
       type="button"
-      onClick={() => {
-        navigator.clipboard.writeText(publicId);
-        toast.success("Account ID copied");
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(publicId);
+          toast.success("Account ID copied");
+        } catch { toast.error("Could not copy the account ID. Please copy it manually."); }
       }}
       aria-label={`Copy account ID ${publicId}`}
       className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 font-mono text-xs font-medium text-foreground transition-colors hover:bg-accent"

@@ -12,6 +12,12 @@ import {
   updateMySettings,
   type MySettings,
 } from "@/lib/profile.functions";
+import { PublicIdChip } from "@/components/account/PublicIdChip";
+import { MaskedPhone } from "@/components/account/MaskedPhone";
+import { isRealName, NAME_MAX, NAME_MIN } from "@/lib/display-name";
+import { readAvatar } from "@/lib/avatar-image";
+import { getWallet } from "@/lib/wallet.functions";
+import { pageHead } from "@/lib/page-head";
 import { TIMEZONES, isKnownTimezone } from "@/lib/timezones";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -47,6 +53,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/app/profile")({
   component: ProfilePage,
+  head: () => pageHead("Profile", "Edit your name, account settings, time zone and forwarding preferences."),
 });
 
 function ProfilePage() {
@@ -55,6 +62,8 @@ function ProfilePage() {
   const fetchSub = useServerFn(getMySubscription);
   const fetchProfile = useServerFn(getMyProfile);
   const saveProfile = useServerFn(updateMyProfile);
+  const walletFn = useServerFn(getWallet);
+  const walletQ = useQuery({ queryKey: ["wallet"], queryFn: () => walletFn({}) });
   const [email, setEmail] = useState<string | null>(null);
 
   // Profile editor state
@@ -127,27 +136,10 @@ function ProfilePage() {
     onSettled: () => qc.invalidateQueries({ queryKey: ["my-settings"] }),
   });
 
-  function pickAvatar(file: File | undefined) {
+  async function pickAvatar(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const size = 256;
-        const canvas = document.createElement("canvas");
-        const scale = Math.min(size / img.width, size / img.height, 1);
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-        setAvatar(canvas.toDataURL("image/jpeg", 0.85));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
+    try { setAvatar(await readAvatar(file)); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Could not read that photo"); }
   }
 
   async function signOut() {
@@ -210,9 +202,8 @@ function ProfilePage() {
               <p className="truncate text-base font-medium text-foreground">
                 {profile?.name || email || "Account"}
               </p>
-              <p className="truncate text-sm text-muted-foreground">
-                {profile?.phone ? `+${profile.phone}` : email ?? ""}
-              </p>
+              <div className="mt-1"><PublicIdChip publicId={profile?.publicId} /></div>
+              <div className="mt-2"><MaskedPhone phone={profile?.phone} /></div>
               <p className="text-xs capitalize text-muted-foreground">
                 {sub?.plan ?? "—"} plan
                 {sub?.daysLeft != null ? ` · ${sub.daysLeft} days left` : ""}
@@ -232,15 +223,13 @@ function ProfilePage() {
                 <Input
                   id="pf-name"
                   value={name}
-                  maxLength={60}
+                  minLength={NAME_MIN}
+                  maxLength={NAME_MAX}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
                 />
               </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="pf-phone">Phone number</Label>
-                <Input id="pf-phone" value={profile?.phone ? `+${profile.phone}` : "—"} disabled />
-              </div>
+              <p className="text-xs text-muted-foreground">Your name must be 2–40 characters, not a phone number.</p>
               <div className="grid gap-1.5">
                 <Label htmlFor="pf-email">Email (for feature updates)</Label>
                 <Input
@@ -255,7 +244,7 @@ function ProfilePage() {
               <div className="flex gap-2">
                 <Button
                   size="sm"
-                  disabled={saveMut.isPending || !name.trim()}
+                  disabled={saveMut.isPending || !isRealName(name)}
                   onClick={() => saveMut.mutate()}
                 >
                   {saveMut.isPending && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
@@ -338,12 +327,12 @@ function ProfilePage() {
           <CardTitle className="flex min-w-0 items-center gap-2 text-base">
             <Wallet className="h-4 w-4 shrink-0 text-primary" /> Wallet & credits
           </CardTitle>
-          <Badge variant="secondary" className="shrink-0">0 credits</Badge>
+          <Badge variant="secondary" className="shrink-0">{walletQ.data?.balance ?? "—"} credits</Badge>
         </CardHeader>
         <CardContent className="space-y-1">
           <LinkRow icon={CreditCard} label="Buy credits" to="/pricing" />
-          <LinkRow icon={ArrowLeftRight} label="Transfer credits" to="/app/wallet" />
-          <LinkRow icon={ReceiptText} label="Credit transactions" to="/app/wallet" />
+          <LinkRow icon={ArrowLeftRight} label="Transfer credits" to="/app/rewards" />
+          <LinkRow icon={ReceiptText} label="Credit transactions" to="/app/rewards" />
           <Link
             to="/app/plan"
             className="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-accent"
@@ -406,12 +395,13 @@ function LinkRow({
 }: {
   icon: LucideIcon;
   label: string;
-  to: "/terms" | "/privacy" | "/how-it-works" | "/contact" | "/pricing" | "/app/wallet";
+  to: "/terms" | "/privacy" | "/how-it-works" | "/contact" | "/pricing" | "/app/rewards";
   destructive?: boolean;
 }) {
   return (
     <Link
       to={to}
+      {...(to === "/app/rewards" ? { hash: "wallet" } : {})}
       className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left transition-colors hover:bg-accent"
     >
       <Icon className={`h-4 w-4 shrink-0 ${destructive ? "text-destructive" : "text-muted-foreground"}`} />

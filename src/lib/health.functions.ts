@@ -43,19 +43,11 @@ export type HealthReport = {
 export const getHealthReport = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<HealthReport> => {
+    const { assertAdmin } = await import("./admin-guard.server");
+    await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
-
-    let isAdmin = false;
-    try {
-      const { data } = await context.supabase.rpc("has_role", {
-        _user_id: userId,
-        _role: "admin",
-      });
-      isAdmin = !!data;
-    } catch {
-      isAdmin = false;
-    }
+    const isAdmin = true;
 
     const started = Date.now();
     let dbOk = true;

@@ -3,8 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/oracle-auth-middleware";
 
 async function assertAdmin(context: { supabase: any; userId: string }) {
-  const { data } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (!data) throw new Error("Admin access required");
+  const { assertAdmin: check } = await import("./admin-guard.server");
+  await check(context);
 }
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
