@@ -1,5 +1,5 @@
-import { createFileRoute, Outlet, Link, Navigate, useLocation } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyProfile } from "@/lib/profile.functions";
@@ -45,6 +45,7 @@ const nav = [
 
 function AppLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const signOut = useSignOut();
   const [open, setOpen] = useState(false);
   const fetchProfile = useServerFn(getMyProfile);
@@ -54,17 +55,19 @@ function AppLayout() {
     retry: 1,
   });
 
-  if (profileQ.isPending) {
+  const needsName = profileQ.isSuccess && !!profileQ.data && !isRealName(profileQ.data.name);
+  useEffect(() => {
+    if (needsName) navigate({ to: "/welcome", replace: true });
+  }, [needsName, navigate]);
+
+  if (profileQ.isPending || needsName) {
     return (
       <div className="sky-theme grid min-h-svh place-items-center bg-sky-soft">
         <Loader2 className="h-6 w-6 animate-spin text-sky" aria-label="Loading" />
       </div>
     );
   }
-  // First sign-in: ask for a name before anything else. A failed profile read lets the user through.
-  if (profileQ.data && !isRealName(profileQ.data.name)) {
-    return <Navigate to="/welcome" replace />;
-  }
+  // A failed profile read lets the user through rather than trapping them in onboarding.
   const profile = profileQ.data;
   const isActive = (n: (typeof nav)[number]) =>
     n.exact ? location.pathname === n.to || location.pathname === `${n.to}/` : location.pathname.startsWith(n.to);

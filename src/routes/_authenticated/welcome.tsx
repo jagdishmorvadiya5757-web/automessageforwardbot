@@ -1,5 +1,5 @@
-import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -45,15 +45,17 @@ function WelcomePage() {
     onError: (e) => toast.error("Could not save your name", { description: (e as Error).message }),
   });
 
-  if (profileQ.isPending) {
+  const alreadyNamed = !save.isPending && !save.isSuccess && isRealName(profileQ.data?.name);
+  useEffect(() => {
+    if (alreadyNamed) navigate({ to: "/app/home", replace: true });
+  }, [alreadyNamed, navigate]);
+
+  if (profileQ.isPending || alreadyNamed) {
     return (
       <div className="sky-theme grid min-h-svh place-items-center bg-sky-soft">
         <Loader2 className="h-6 w-6 animate-spin text-sky" aria-label="Loading" />
       </div>
     );
-  }
-  if (!save.isPending && !save.isSuccess && isRealName(profileQ.data?.name)) {
-    return <Navigate to="/app/home" replace />;
   }
 
   return (
