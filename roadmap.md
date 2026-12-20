@@ -21,14 +21,82 @@ The worker on the Oracle VM was not changed. Until it is, the pause switch is sa
 - For schedule checks, compute the current time with the user's `timezone` (e.g. `zoneinfo.ZoneInfo`) instead of the fixed `schedule_tz_offset`; fall back to `schedule_tz_offset` when `timezone` is missing or invalid.
 
 # Home redesign, public IDs, name onboarding, user/admin panels
-Stopped again part-way (credits ran out). SQL to run on the Oracle VM: `sudo -u postgres psql -d forwardflow -f deploy/oracle-postgres/11_public_id_and_name.sql`.
-- [x] `11_public_id_and_name.sql` and helpers (public ID, name rule, phone mask, admin colours).
-- [x] Profile server functions return/ensure `public_id`; name rule 2-40 and not phone-like; wallet transfer by public ID ("No account with that ID").
-- [x] Server functions ready but not yet used by a screen: `getMyActivity` (logs.functions), `getAdminUserDetail` and `listAllForwardingLogs` (admin.functions, behind assertAdmin); admin users list carries `publicId`.
-- [x] `/welcome` name step; app layout sends users without a real name there; sign-in lands on `/app/home`.
-- [x] User layout: 8 sections, hamburger drawer, tab row, no admin links; owner-only "Switch side" (server-confirmed).
-- [x] `/admin` shell guarded server-side (non-admins go to `/app/home`), showing the overview. Interim: its other links still open the old `/app/admin`, `/app/health`, `/app/worker` pages.
-- [ ] Home redesign (still shows Server/Start time rows and the internal ID; use `PublicIdChip`, `MaskedPhone`, `UserAvatar`, plan-display, real reward data).
-- [ ] Activity page with rule filter and counters; Wallet section inside Rewards and `/app/wallet` redirect; Plan page limits/comparison; Profile (public ID chip, masked phone, 2-40 name input, wallet links).
-- [ ] Admin pages under `/admin/*` (Users + user detail, Payments & Plans, Announcements, Maintenance, Health, Worker, Logs) with sidebar layout; redirect the old admin URLs.
-- [ ] Signed-in check of every screen above (preview sign-in unavailable so far).
+- [x] Reuse `11_public_id_and_name.sql` and the committed public-ID, name, phone and admin-theme helpers; no duplicate user table.
+- [x] Home: name/avatar, copyable public ID, current plan/status/expiry, Renew/Activate links, masked phone, Telegram status and actual rewards. Removed Server/Start time rows and internal ID display.
+- [x] First-login name step (2–40 characters, phone-only names rejected); name editable in Profile. Fixed the name-step navigation loop during browser verification.
+- [x] User menu: exactly eight sections, mobile drawer and quick tabs; admin-only Switch side confirmed by server role.
+- [x] Activity: own rule counters, rule filter in URL, recent logs and empty/error states.
+- [x] Wallet lives inside Rewards; `/app/wallet` redirects to `/app/rewards#wallet`; Profile links point to the section.
+- [x] Plan: status, expiry, rule limit, comparison from ENTITLEMENTS, Renew scroll, Activate form and existing payment links preserved.
+- [x] Profile: public ID, masked phone, 2–40 name editor, photo helper, actual wallet balance, existing time zone/pause/help/legal settings.
+- [x] Separate admin sidebar/drawer with amber ADMIN badge: Overview, Users/search/detail, Payments & Plans tabs, Announcements, Maintenance, Health, Worker, Logs/audit/cleanup.
+- [x] Old `/app/admin`, `/app/health`, `/app/worker` URLs redirect to their matching admin pages. Every admin page inherits server-confirmed role gate; admin functions use the shared fail-closed assertAdmin check.
+- [x] 18 tests passed; build/typecheck OK. Browser checks on 384px mobile and 1280px desktop passed with mocked RPC responses: all new screens, name gate/Continue, phone toggle, Profile save/pause, rule filter, admin-only switch visibility and redirects.
+- [ ] Real signed-in data/save/transfer/key/plan/block checks — preview sign-in refused because hosted database is unavailable. Mocked checks verify UI only, not Oracle writes or real authorization.
+- [ ] Run `11_public_id_and_name.sql` on the Oracle VM — owner action. Until then public IDs show as not assigned; name fallback still works; public-ID transfers cannot resolve recipients.
+- [ ] Publish after applying required SQL and checking real accounts — owner action.
+
+## Oracle SQL commands
+Run from the repository root on the Oracle VM. Existing files are re-runnable and were not rewritten or applied to Lovable Cloud in this task.
+```bash
+# If not already applied: saved pause/time zone columns
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d forwardflow -f deploy/oracle-postgres/10_user_settings.sql
+# Required for unique public IDs, automatic assignment and existing-user backfill
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d forwardflow -f deploy/oracle-postgres/11_public_id_and_name.sql
+# Verify the backfill: both results should be zero
+sudo -u postgres psql -d forwardflow -c "SELECT count(*) AS missing_public_ids FROM public.profiles WHERE public_id IS NULL; SELECT count(*) AS duplicate_public_ids FROM (SELECT public_id FROM public.profiles GROUP BY public_id HAVING count(*) > 1) d;"
+```
+
+## Verification limits
+- Real Telegram OTP, payment webhook and forwarding engine were not changed or exercised.
+- Existing admin security-code sign-in route is unchanged. Its successful sign-in and actual owner role could not be verified here.
+- No payment-history table was invented: Payments & Plans explains that payment history stays with the payment provider.
+- Activity skipped/error counters are bounded retained-log counts, not lifetime totals; the screen states the limit.
+- Global pause only stops messages after the owner updates the separate worker as described above.
+- Domain, business/support email and live payment setup were discussed separately; they are not part of this panel-completion request.
+
+## Changed/new files for this continuation
+- `AGENTS.md`
+- `roadmap.md`
+- `src/components/account/PublicIdChip.tsx`
+- `src/components/account/WalletSection.tsx`
+- `src/components/admin/AdminHome.tsx`
+- `src/components/admin/AdminTools.tsx`
+- `src/components/admin/HealthPanel.tsx`
+- `src/components/admin/PlansPanel.tsx`
+- `src/components/admin/UserPlanEditor.tsx`
+- `src/components/admin/WorkerPanel.tsx`
+- `src/lib/activity-tally.test.ts`
+- `src/lib/admin-guard.test.ts`
+- `src/lib/admin-overview.functions.ts`
+- `src/lib/admin-search.test.ts`
+- `src/lib/admin-search.ts`
+- `src/lib/admin-stats.functions.ts`
+- `src/lib/health.functions.ts`
+- `src/lib/license.functions.ts`
+- `src/lib/logs.functions.ts`
+- `src/lib/plans.functions.ts`
+- `src/lib/system.functions.ts`
+- `src/lib/wallet.functions.ts`
+- `src/routeTree.gen.ts` (router-generated)
+- `src/routes/_authenticated/admin.announcements.tsx`
+- `src/routes/_authenticated/admin.health.tsx`
+- `src/routes/_authenticated/admin.index.tsx`
+- `src/routes/_authenticated/admin.logs.tsx`
+- `src/routes/_authenticated/admin.maintenance.tsx`
+- `src/routes/_authenticated/admin.plans.tsx`
+- `src/routes/_authenticated/admin.tsx`
+- `src/routes/_authenticated/admin.users.tsx`
+- `src/routes/_authenticated/admin.users_.$id.tsx`
+- `src/routes/_authenticated/admin.worker.tsx`
+- `src/routes/_authenticated/app.admin.tsx`
+- `src/routes/_authenticated/app.health.tsx`
+- `src/routes/_authenticated/app.home.tsx`
+- `src/routes/_authenticated/app.logs.tsx`
+- `src/routes/_authenticated/app.plan.tsx`
+- `src/routes/_authenticated/app.profile.tsx`
+- `src/routes/_authenticated/app.rewards.tsx`
+- `src/routes/_authenticated/app.tsx`
+- `src/routes/_authenticated/app.wallet.tsx`
+- `src/routes/_authenticated/app.worker.tsx`
+- `src/routes/_authenticated/welcome.tsx`
