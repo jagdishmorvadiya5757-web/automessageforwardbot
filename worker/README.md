@@ -35,3 +35,30 @@ messages to the destinations you configured.
 - Automated forwarding may violate Telegram's Terms of Service. Use an account
   you're comfortable risking.
 
+
+## Clone and Regex (v19)
+
+Apply `deploy/oracle-postgres/12_clone_and_regex.sql`, deploy the website,
+then copy **both** `main.py` and `message_tools.py` to the VM's worker folder
+and restart the existing worker service. No additional packages or AI API keys.
+
+- Clone enabled: text is posted fresh; permitted photos/video/audio/documents
+  are downloaded to a unique temporary folder and re-uploaded. The folder is
+  deleted on success or failure. Default maximum is 50 MB per file;
+  `CLONE_MAX_MB` can lower that maximum. It does not fix every media error.
+- Protected source messages/chats are rejected with a clear log entry;
+  Telegram errors are not bypassed or silently retried using another method.
+- Clone disabled: retains the previous media-reference send path.
+- Regex cleaner uses fixed bounded patterns, not user-entered regex. It replaces
+  @usernames and t.me/telegram.me links with the configured username, or removes
+  matches if blank. Other URLs/emails remain unchanged. Plain text/captions only;
+  embedded hyperlink entities and image/video text are not cleaned.
+- Cleaner runs before existing replacements and header/footer, for both new
+  messages and history. Existing Telegram IDs, session and login code are unchanged.
+- Plan assignment for these two options is deferred by the owner; existing plan
+  expiry and rule limits still apply. No current plan entitlement is changed.
+
+Before public release, check with an authorized test account: text + caption,
+photo, video and document copies, protected-source refusal, error logs,
+forward counters, and temp-disk usage. Tests here use fake Telegram clients,
+not the production Oracle worker or real Telegram media.

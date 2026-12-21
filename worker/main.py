@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from telethon import TelegramClient, events
 from telethon.errors import FloodWaitError, RPCError, SessionPasswordNeededError
 from telethon.sessions import StringSession
+from message_tools import transform_text, send_copy
 
 load_dotenv()
 
@@ -39,7 +40,7 @@ FORWARD_DELAY = float(os.environ.get("FORWARD_DELAY", "0"))
 FLOOD_WAIT_EXTRA = float(os.environ.get("FLOOD_WAIT_EXTRA", "3"))
 
 BASE_HEADERS = {"Authorization": f"Bearer {WORKER_TOKEN}"}
-WORKER_VERSION = "2026-10-11-multiuser-v18"
+WORKER_VERSION = "2026-12-20-clone-regex-v19"
 
 http = httpx.AsyncClient(timeout=30)
 
@@ -495,12 +496,7 @@ async def run_backfill(rt: UserRuntime, rule: dict):
                 try:
                     media = getattr(message, "media", None)
                     out_text = transform_text(text, rule, media is not None)
-                    if media is not None:
-                        await rt.client.send_file(dest, file=media, caption=out_text or "")
-                    else:
-                        if not (out_text or "").strip():
-                            break
-                        await rt.client.send_message(dest, out_text)
+                    await send_copy(rt.client, dest, message, out_text or "", bool(rule.get("clone_mode")))
                     sent = True
                     break
                 except FloodWaitError as e:
@@ -510,7 +506,6 @@ async def run_backfill(rt: UserRuntime, rule: dict):
                     )
                     await asyncio.sleep(wait)
                 except Exception as e:
-                    await release_forwarding_slot(user_id, rule_id)
                     await post_log(user_id, rule_id, "error", f"history: {e}", str(message.id))
                     break
 
@@ -639,36 +634,6 @@ def media_reason(message, rule: dict) -> Optional[str]:
     if kind != mode:
         return f"only {mode} allowed (got {kind})"
     return None
-
-
-URL_RE = re.compile(r"(?:https?://|t\.me/|www\.)\S+", re.IGNORECASE)
-CAPTION_LIMIT = 1024
-TEXT_LIMIT = 4096
-
-
-def transform_text(text: str, rule: dict, has_media: bool = False) -> str:
-    """Link replace + header/footer. Plan gating is done by the API feed."""
-    out = text or ""
-    for item in rule.get("replacements") or []:
-        if not isinstance(item, dict):
-            continue
-        src = str(item.get("from") or "")
-        dst = str(item.get("to") or "")
-        if not src:
-            continue
-        if src == "__ALL_LINKS__":
-            out = URL_RE.sub(dst, out)
-        else:
-            out = out.replace(src, dst)
-    header = str(rule.get("header_text") or "").strip()
-    footer = str(rule.get("footer_text") or "").strip()
-    if header:
-        out = f"{header}\n\n{out}" if out.strip() else header
-    if footer:
-        out = f"{out}\n\n{footer}" if out.strip() else footer
-    limit = CAPTION_LIMIT if has_media else TEXT_LIMIT
-    return out[:limit]
-
 
 
 def _hhmm(value) -> Optional[int]:
@@ -844,6 +809,7 @@ def make_message_handler(rt: UserRuntime):
                     text, rule, getattr(event.message, "media", None) is not None
                 ),
                 "message": event.message,
+                "clone_mode": bool(rule.get("clone_mode")),
                 "msg_ref": str(event.message.id),
                 "delay": rule.get("forward_delay") or 0,
             })
@@ -868,11 +834,7 @@ async def forward_worker(rt: UserRuntime):
         while True:
             try:
                 message = job.get("message")
-                media = getattr(message, "media", None) if message else None
-                if media is not None:
-                    await rt.client.send_file(entity, file=media, caption=job["text"] or "")
-                else:
-                    await rt.client.send_message(entity, job["text"])
+                await send_copy(rt.client, entity, message, job["text"] or "", job.get("clone_mode", False))
                 await post_log(rt.user_id, job["rule_id"], "forwarded", f"to {dest}", job["msg_ref"])
                 break
             except FloodWaitError as e:

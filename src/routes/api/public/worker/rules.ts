@@ -14,6 +14,7 @@ const BACKFILL_COLUMNS =
 const EXTRA_COLUMNS = "header_text, footer_text, replacements, media_filter";
 
 const COLUMN_SETS = [
+  `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}, ${BACKFILL_COLUMNS}, ${EXTRA_COLUMNS}, clone_mode, regex_cleaner, regex_replacement`,
   `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}, ${BACKFILL_COLUMNS}, ${EXTRA_COLUMNS}`,
   `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}, ${BACKFILL_COLUMNS}`,
   `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}`,
@@ -35,6 +36,9 @@ const DEFAULTS = {
   footer_text: null,
   replacements: [] as unknown[],
   media_filter: "all",
+  clone_mode: false,
+  regex_cleaner: false,
+  regex_replacement: "",
 };
 
 const isMissingColumn = (message?: string | null) =>

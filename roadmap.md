@@ -100,3 +100,38 @@ sudo -u postgres psql -d forwardflow -c "SELECT count(*) AS missing_public_ids F
 - `src/routes/_authenticated/app.wallet.tsx`
 - `src/routes/_authenticated/app.worker.tsx`
 - `src/routes/_authenticated/welcome.tsx`
+
+# Clone and Regex — current request
+- [x] Add per-rule Clone mode and fixed-pattern Regex username/Telegram-link cleaner with optional replacement username.
+- [x] Persist options in the existing forwarding_rules table via new re-runnable `12_clone_and_regex.sql`; authenticated user ownership checks are preserved. New options fail clearly instead of silently dropping when SQL is missing; old rules still save via existing fallbacks.
+- [x] Send options in the authenticated worker rules feed; missing columns default to disabled.
+- [x] Update both live and history worker paths using `worker/message_tools.py`: fresh permitted media download/upload, 50 MB maximum, automatic temporary-file cleanup, protected-content refusal. Regex runs before existing replacements/header/footer. No AI API key.
+- [x] Keep auth/OTP, payment webhook and plan-limits unchanged. Clone/Regex available to active plans provisionally; owner will specify assignments later.
+- [x] Automated checks: 22 TypeScript tests, 14 Python tests including actual live/history orchestration with fake clients; phone/desktop sample-data UI checks passed. Build/typecheck OK.
+- [ ] Owner: apply pending Oracle SQL 07–11, then 12; deploy updated website and both worker files; restart existing worker service. No SQL has been run on the VM or Lovable Cloud here.
+- [ ] Real Telegram test: permitted photo/video/document/text, protected-source refusal, error/counter behavior, disk cleanup. Requires owner's VM deployment and an authorized Telegram account; no real Telegram calls made here.
+
+## SQL and worker deployment note
+From the updated repository root on the Oracle VM, run only pending scripts, in order. Back up first. `ON_ERROR_STOP` stops that script at the first error; the shell loop also stops.
+```bash
+for sql in 07_profile_and_blocking 08_paid_plans 09_admin_tools 10_user_settings 11_public_id_and_name 12_clone_and_regex; do
+  sudo -u postgres psql -v ON_ERROR_STOP=1 -d forwardflow -f "deploy/oracle-postgres/${sql}.sql" || break
+done
+```
+Deploy/publish the website after SQL. Update both `worker/main.py` and `worker/message_tools.py` in the actual VM service working directory (or rebuild the existing container). Restart the existing service using its real configured name; no guessed service name is supplied.
+
+### Changed/new files — Clone/Regex
+- `src/routes/_authenticated/app.index.tsx`
+- `src/routes/api/public/worker/rules.ts`
+- `src/lib/rules.functions.ts`
+- `src/lib/forwarding-options.ts`
+- `src/lib/forwarding-options.test.ts`
+- `deploy/oracle-postgres/12_clone_and_regex.sql`
+- `worker/main.py`
+- `worker/message_tools.py`
+- `worker/test_message_tools.py`
+- `worker/README.md`
+- `AGENTS.md`, `roadmap.md`
+
+### Limits (not promises)
+Clone is not protected-chat bypass and does not guarantee resolution of every Telegram media error. Regex cleans plain message/caption strings, not hidden hyperlink entities or text in media. Albums remain individual media sends as before; album grouping is not added. Global pause/time-zone worker handoff remains separately pending; this request does not implement it.

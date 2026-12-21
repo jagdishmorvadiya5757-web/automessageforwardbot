@@ -1,0 +1,111 @@
+import os
+import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from message_tools import clean_telegram_references, transform_text, send_copy, CopyUnavailable
+
+class TextTests(unittest.TestCase):
+    def test_replace_mentions_and_telegram_links(self):
+        self.assertEqual(clean_telegram_references("@SourceOne https://t.me/source/42, t.me/+invite @SourceTwo!", "@MyChannel"), "@MyChannel @MyChannel, @MyChannel @MyChannel!")
+    def test_remove_matches(self):
+        self.assertEqual(clean_telegram_references("Join @SourceOne.", ""), "Join .")
+    def test_preserve_email_other_links_and_numbers(self):
+        text = "mail@source.com https://example.com/@SourceOne BTC 123.45"
+        self.assertEqual(clean_telegram_references(text, "@MyChannel"), text)
+    def test_header_footer_added_after_cleaner(self):
+        self.assertEqual(transform_text("@SourceOne", {"regex_cleaner":True,"header_text":"@MyHeader","footer_text":"t.me/myfooter"}), "@MyHeader\n\nt.me/myfooter")
+    def test_existing_replacements_and_limits(self):
+        self.assertEqual(transform_text("hello", {"replacements":[{"from":"hello","to":"world"}]}), "world")
+        self.assertEqual(len(transform_text("x"*5000, {}, True)), 1024)
+    def test_disabled_cleaner(self):
+        self.assertEqual(transform_text("@SourceOne", {}), "@SourceOne")
+
+class CopyTests(unittest.IsolatedAsyncioTestCase):
+    def message(self, protected=False):
+        return SimpleNamespace(media=object(), photo=object(), document=None, file=SimpleNamespace(size=5,name=None), get_chat=AsyncMock(return_value=SimpleNamespace(noforwards=protected)))
+    async def test_clone_downloads_uploads_and_deletes(self):
+        paths=[]
+        async def download(message, file, progress_callback):
+            paths.append(file)
+            with open(file,"wb") as f: f.write(b"photo")
+            return file
+        async def send(destination, **kwargs):
+            self.assertTrue(os.path.isfile(kwargs["file"]))
+            self.assertEqual(kwargs["caption"], "edited")
+        client=SimpleNamespace(download_media=download,send_file=send)
+        await send_copy(client,"dest",self.message(),"edited",True)
+        self.assertFalse(os.path.exists(paths[0]))
+    async def test_cleanup_on_upload_failure(self):
+        paths=[]
+        async def download(message, file, progress_callback):
+            paths.append(file)
+            with open(file,"wb") as f: f.write(b"photo")
+            return file
+        client=SimpleNamespace(download_media=download,send_file=AsyncMock(side_effect=RuntimeError("upload failed")))
+        with self.assertRaises(RuntimeError): await send_copy(client,"dest",self.message(),"edited",True)
+        self.assertFalse(os.path.exists(paths[0]))
+    async def test_protected_source_never_downloaded(self):
+        client=SimpleNamespace(download_media=AsyncMock(),send_file=AsyncMock())
+        with self.assertRaisesRegex(CopyUnavailable,"protected"): await send_copy(client,"dest",self.message(True),"text",True)
+        client.download_media.assert_not_called()
+        client.send_file.assert_not_called()
+    async def test_size_limit_before_download(self):
+        message=self.message(); message.file.size=51*1024*1024
+        client=SimpleNamespace(download_media=AsyncMock())
+        with self.assertRaisesRegex(CopyUnavailable,"size"): await send_copy(client,"dest",message,"text",True)
+        client.download_media.assert_not_called()
+    async def test_old_path_unchanged(self):
+        message=self.message(); client=SimpleNamespace(send_file=AsyncMock())
+        await send_copy(client,"dest",message,"text",False)
+        client.send_file.assert_awaited_once_with("dest",file=message.media,caption="text")
+    async def test_empty_transformed_message_not_sent(self):
+        message=SimpleNamespace(media=None,get_chat=AsyncMock(return_value=SimpleNamespace(noforwards=False)))
+        client=SimpleNamespace(send_message=AsyncMock())
+        with self.assertRaisesRegex(CopyUnavailable,"empty"): await send_copy(client,"dest",message,"",True)
+        client.send_message.assert_not_called()
+
+
+class WorkerPathTests(unittest.IsolatedAsyncioTestCase):
+    def load_function(self, name, namespace):
+        # Execute the actual orchestration function without importing login/env code.
+        import ast
+        from pathlib import Path
+        tree = ast.parse(Path(__file__).with_name("main.py").read_text())
+        function = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == name)
+        module = ast.Module(body=[function], type_ignores=[])
+        exec(compile(module, "main.py", "exec"), namespace)
+        return namespace[name]
+
+    async def test_live_worker_uses_clone_setting_and_releases_once(self):
+        import asyncio
+        class Queue:
+            def __init__(self): self.calls = 0
+            async def get(self):
+                self.calls += 1
+                if self.calls > 1: raise asyncio.CancelledError()
+                return {"destination":"@dest","rule_id":"rule","message":object(),"text":"edited","clone_mode":True,"msg_ref":"7","delay":0}
+            def task_done(self): pass
+        rt = SimpleNamespace(user_id="user",client=object(),forward_queue=Queue())
+        send=AsyncMock(side_effect=CopyUnavailable("protected")); release=AsyncMock(); log=AsyncMock()
+        scope={"UserRuntime":object,"send_copy":send,"release_forwarding_slot":release,"post_log":log,"FORWARD_DELAY":0,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"RPCError":type("RPCError",(Exception,),{}),"asyncio":asyncio}
+        function=self.load_function("forward_worker",scope)
+        with self.assertRaises(asyncio.CancelledError): await function(rt)
+        self.assertTrue(send.await_args.args[-1])
+        release.assert_awaited_once_with("user","rule")
+        self.assertEqual(log.await_args.args[2],"error")
+
+    async def test_history_uses_same_copy_path(self):
+        import asyncio
+        from datetime import datetime,timezone,timedelta
+        message=SimpleNamespace(id=7,date=datetime.now(timezone.utc),media=object())
+        async def messages(*args,**kwargs): yield message
+        rt=SimpleNamespace(user_id="user",client=SimpleNamespace(get_entity=AsyncMock(return_value="chat"),iter_messages=messages),backfill_state={},backfill_running={"rule"})
+        send=AsyncMock(); log=AsyncMock(); release=AsyncMock()
+        scope={"UserRuntime":object,"parse_day":lambda value,end_of_day=False:(datetime.now(timezone.utc)-timedelta(days=1)) if value else None,"datetime":datetime,"timezone":timezone,"timedelta":timedelta,"report_backfill":AsyncMock(),"entity_arg":lambda x:x,"FORWARD_DELAY":0,"message_text":lambda msg:"@SourceOne","filter_reason":lambda *args:None,"media_reason":lambda *args:None,"reserve_forwarding_slot":AsyncMock(return_value={"allowed":True}),"send_copy":send,"transform_text":transform_text,"release_forwarding_slot":release,"post_log":log,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"asyncio":SimpleNamespace(sleep=AsyncMock())}
+        function=self.load_function("run_backfill",scope)
+        await function(rt,{"id":"rule","source":"@source","destination":"@dest","backfill_from":"2026-12-19","clone_mode":True,"regex_cleaner":True,"regex_replacement":"@MyChannel"})
+        send.assert_awaited_once_with(rt.client,"chat",message,"@MyChannel",True)
+        release.assert_not_called()
+        self.assertEqual(log.await_args.args[2],"forwarded")
+
+if __name__ == "__main__": unittest.main()

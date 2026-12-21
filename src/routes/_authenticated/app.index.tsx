@@ -41,6 +41,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { UPGRADE_HINT } from "@/lib/plan-limits";
 import { getMySettings, updateMySettings, type MySettings } from "@/lib/profile.functions";
 import { tzOffsetMinutes } from "@/lib/timezones";
+import { pageHead } from "@/lib/page-head";
 import { toast } from "sonner";
 import { Plus, Trash2, Pencil, ArrowRight, RotateCcw, Check, ChevronsUpDown, Search, Lock, PauseCircle } from "lucide-react";
 
@@ -48,6 +49,7 @@ type Rule = RuleRow;
 type Channel = ChannelRow;
 
 export const Route = createFileRoute("/_authenticated/app/")({
+  head: () => pageHead("Rules", "Manage forwarding rules, clean copies and username replacement."),
   component: RulesPage,
 });
 
@@ -71,6 +73,9 @@ const empty = {
   footer_text: "",
   replace_all_links: "",
   replace_pairs: "",
+  clone_mode: false,
+  regex_cleaner: false,
+  regex_replacement: "",
   backfill_from: "",
   backfill_to: "",
   run_backfill: false,
@@ -183,6 +188,9 @@ function RulesPage() {
         media_filter: form.media_filter,
         header_text: form.header_text || null,
         footer_text: form.footer_text || null,
+        clone_mode: form.clone_mode,
+        regex_cleaner: form.regex_cleaner,
+        regex_replacement: form.regex_replacement,
         replacements: buildReplacements(form.replace_all_links, form.replace_pairs),
         backfill_from: form.backfill_from || null,
         backfill_to: form.backfill_to || null,
@@ -255,6 +263,9 @@ function RulesPage() {
             : "all",
       header_text: r.header_text ?? "",
       footer_text: r.footer_text ?? "",
+      clone_mode: r.clone_mode ?? false,
+      regex_cleaner: r.regex_cleaner ?? false,
+      regex_replacement: r.regex_replacement ?? "",
       replace_all_links: (r.replacements ?? []).find((x) => x.from === "__ALL_LINKS__")?.to ?? "",
       replace_pairs: (r.replacements ?? [])
         .filter((x) => x.from !== "__ALL_LINKS__")
@@ -478,6 +489,24 @@ function RulesPage() {
                   </SelectContent>
                 </Select>
                 <LockNote locked={!!ent && !ent.mediaFilter} />
+              </div>
+
+              <div className="space-y-3 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="clone-mode">Clone mode</Label>
+                  <Switch id="clone-mode" checked={form.clone_mode} onCheckedChange={(v) => setForm({ ...form, clone_mode: v })} />
+                </div>
+                <p className="text-xs text-muted-foreground">Download and re-upload permitted photos/files as a fresh post without “Forwarded from”. Protected content cannot be copied. Default maximum: 50 MB per file.</p>
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="regex-cleaner">Regex username & Telegram link cleaner</Label>
+                  <Switch id="regex-cleaner" checked={form.regex_cleaner} onCheckedChange={(v) => setForm({ ...form, regex_cleaner: v })} />
+                </div>
+                {form.regex_cleaner && <div className="space-y-2">
+                  <Label htmlFor="regex-replacement">Your replacement username (optional)</Label>
+                  <Input id="regex-replacement" placeholder="@MyChannel" value={form.regex_replacement} onChange={(e) => setForm({ ...form, regex_replacement: e.target.value })} maxLength={33} />
+                  <p className="text-xs text-muted-foreground">Replaces source @usernames and t.me/telegram.me links. Leave empty to remove them. Email addresses and other website links stay unchanged. Your header/footer is added afterwards.</p>
+                </div>}
+                <p className="text-xs text-muted-foreground">Requires the owner's SQL 12 and worker update on the VM. No AI API key needed.</p>
               </div>
 
               <div className="space-y-2 rounded-lg border p-3">

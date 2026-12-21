@@ -18,3 +18,5 @@
 - Database changes for the self-hosted Oracle Postgres are numbered, re-runnable SQL files in deploy/oracle-postgres that the owner runs by hand; server code must tolerate missing columns until then. Why: migrations do not run automatically there.
 
 - Admin routes live under the guarded `/admin` layout; admin UI modules live in `src/components/admin` and use the shared `assertAdmin` server guard for privileged functions. Why: separate layouts and fail-closed authorization keep normal users out.
+
+- Worker text transforms and permitted-media fresh copies share `worker/message_tools.py` for live and history paths; fixed regex patterns only, protected content is never bypassed. Why: consistent output, bounded media downloads and one tested copy path.

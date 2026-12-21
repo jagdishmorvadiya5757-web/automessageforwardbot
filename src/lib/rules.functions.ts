@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/oracle-auth-middleware";
 import { loadEntitlements, gateRule } from "@/lib/plan-limits.server";
+import { forwardingOptions } from "@/lib/forwarding-options";
 import type { Entitlements } from "@/lib/plan-limits";
 
 export type Replacement = { from: string; to: string };
@@ -44,6 +45,9 @@ export type RuleRow = {
   footer_text: string | null;
   replacements: Replacement[];
   media_filter: string;
+  clone_mode: boolean;
+  regex_cleaner: boolean;
+  regex_replacement: string;
 };
 
 const BASE_RULE_COLUMNS =
@@ -58,7 +62,9 @@ const BACKFILL_COLUMNS =
 const EXTRA_COLUMNS = "header_text, footer_text, replacements, media_filter";
 
 /** Column sets tried in order — Oracle DBs missing a migration fall back gracefully. */
+const OPTIONS_COLUMNS = "clone_mode, regex_cleaner, regex_replacement";
 const COLUMN_SETS = [
+  `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}, ${BACKFILL_COLUMNS}, ${EXTRA_COLUMNS}, ${OPTIONS_COLUMNS}`,
   `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}, ${BACKFILL_COLUMNS}, ${EXTRA_COLUMNS}`,
   `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}, ${BACKFILL_COLUMNS}`,
   `${BASE_RULE_COLUMNS}, ${SCHEDULE_COLUMNS}`,
@@ -84,6 +90,9 @@ const DEFAULTS = {
   footer_text: null,
   replacements: [],
   media_filter: "all",
+  clone_mode: false,
+  regex_cleaner: false,
+  regex_replacement: "",
 };
 
 const withDefaults = (rows: any[]): RuleRow[] =>
@@ -158,6 +167,9 @@ type RuleInput = {
   footer_text?: string | null;
   replacements?: Replacement[];
   media_filter?: string;
+  clone_mode?: boolean;
+  regex_cleaner?: boolean;
+  regex_replacement?: string;
 };
 
 const MEDIA_FILTERS = ["all", "text", "photo", "video", "video_caption", "document", "audio"];
@@ -182,6 +194,7 @@ export const saveRule = createServerFn({ method: "POST" })
       .slice(0, 30);
     return {
       ...input,
+      ...forwardingOptions(input),
       source,
       destination,
       media_filter,
@@ -254,7 +267,10 @@ export const saveRule = createServerFn({ method: "POST" })
       replacements: gated.replacements,
       media_filter: gated.media_filter,
     };
+    const options = forwardingOptions(data);
+    const requiresOptions = options.clone_mode || options.regex_cleaner || !!options.regex_replacement;
     const bodies = [
+      { ...base, ...schedule, ...backfill, ...extra, ...options },
       { ...base, ...schedule, ...backfill, ...extra },
       { ...base, ...schedule, ...backfill },
       { ...base, ...schedule },
@@ -274,6 +290,7 @@ export const saveRule = createServerFn({ method: "POST" })
       if (!error) return { ok: true };
       lastError = error.message;
       if (!isMissingColumn(error.message)) break;
+      if (requiresOptions) throw new Error("Clone/Regex cannot be saved yet. Ask the owner to run 12_clone_and_regex.sql on the VM.");
     }
     throw new Error(lastError ?? "Failed to save rule");
   });
