@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 from telethon import TelegramClient, events
 from telethon.errors import FloodWaitError, RPCError, SessionPasswordNeededError
 from telethon.sessions import StringSession
-from message_tools import transform_text, send_copy
+from message_tools import transform_text, send_copy, has_file_media
 
 load_dotenv()
 
@@ -40,7 +40,7 @@ FORWARD_DELAY = float(os.environ.get("FORWARD_DELAY", "0"))
 FLOOD_WAIT_EXTRA = float(os.environ.get("FLOOD_WAIT_EXTRA", "3"))
 
 BASE_HEADERS = {"Authorization": f"Bearer {WORKER_TOKEN}"}
-WORKER_VERSION = "2026-12-20-clone-regex-v19"
+WORKER_VERSION = "2026-12-22-link-preview-v20"
 
 http = httpx.AsyncClient(timeout=30)
 
@@ -494,8 +494,7 @@ async def run_backfill(rt: UserRuntime, rule: dict):
             sent = False
             for _attempt in range(5):
                 try:
-                    media = getattr(message, "media", None)
-                    out_text = transform_text(text, rule, media is not None)
+                    out_text = transform_text(text, rule, has_file_media(message))
                     await send_copy(rt.client, dest, message, out_text or "", bool(rule.get("clone_mode")))
                     sent = True
                     break
@@ -805,9 +804,7 @@ def make_message_handler(rt: UserRuntime):
                 "rule_id": rule["id"],
                 "source": rule["source"],
                 "destination": rule["destination"],
-                "text": transform_text(
-                    text, rule, getattr(event.message, "media", None) is not None
-                ),
+                "text": transform_text(text, rule, has_file_media(event.message)),
                 "message": event.message,
                 "clone_mode": bool(rule.get("clone_mode")),
                 "msg_ref": str(event.message.id),

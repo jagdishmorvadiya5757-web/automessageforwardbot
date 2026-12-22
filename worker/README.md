@@ -46,8 +46,11 @@ and restart the existing worker service. No additional packages or AI API keys.
   are downloaded to a unique temporary folder and re-uploaded. The folder is
   deleted on success or failure. Default maximum is 50 MB per file;
   `CLONE_MAX_MB` can lower that maximum. It does not fix every media error.
-- Protected source messages/chats are rejected with a clear log entry;
-  Telegram errors are not bypassed or silently retried using another method.
+- Protected source media is never downloaded. When media cannot be copied
+  (protected, over the size limit, unsupported type, failed download) the
+  edited caption is posted alone; with no caption the log shows the reason.
+- Posts whose only media is a link preview are sent as text, so Telegram
+  builds a fresh preview at the destination.
 - Clone disabled: retains the previous media-reference send path.
 - Regex cleaner uses fixed bounded patterns, not user-entered regex. It replaces
   @usernames and t.me/telegram.me links with the configured username, or removes

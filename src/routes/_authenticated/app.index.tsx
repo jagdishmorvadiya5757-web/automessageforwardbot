@@ -496,7 +496,7 @@ function RulesPage() {
                   <Label htmlFor="clone-mode">Clone mode</Label>
                   <Switch id="clone-mode" checked={form.clone_mode} onCheckedChange={(v) => setForm({ ...form, clone_mode: v })} />
                 </div>
-                <p className="text-xs text-muted-foreground">Download and re-upload permitted photos/files as a fresh post without “Forwarded from”. Protected content cannot be copied. Default maximum: 50 MB per file.</p>
+                <p className="text-xs text-muted-foreground">Download and re-upload permitted photos/files as a fresh post without “Forwarded from”. Protected or oversized media is not copied; its caption is still posted. Default maximum: 50 MB per file.</p>
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor="regex-cleaner">Regex username & Telegram link cleaner</Label>
                   <Switch id="regex-cleaner" checked={form.regex_cleaner} onCheckedChange={(v) => setForm({ ...form, regex_cleaner: v })} />

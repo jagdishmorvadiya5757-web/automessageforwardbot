@@ -135,3 +135,12 @@ Deploy/publish the website after SQL. Update both `worker/main.py` and `worker/m
 
 ### Limits (not promises)
 Clone is not protected-chat bypass and does not guarantee resolution of every Telegram media error. Regex cleans plain message/caption strings, not hidden hyperlink entities or text in media. Albums remain individual media sends as before; album grouping is not added. Global pause/time-zone worker handoff remains separately pending; this request does not implement it.
+
+# Link preview fix and caption fallback — 22 Dec
+- [x] `worker/message_tools.py`: posts whose only "media" is a link preview are sent as text (fixes "Cannot use MessageMediaWebPage as file" in normal and Clone mode); such posts keep the 4096 text limit.
+- [x] Caption fallback: when media cannot be copied (protected source, over 50 MB, unsupported type, failed download) the edited caption is posted alone; with no caption the log shows the reason. Normal mode does the same on Telegram's protected-chat refusal.
+- [x] `worker/main.py` uses `has_file_media`; version `2026-12-22-link-preview-v20`. 21 Python tests pass.
+- [x] Not built by decision: downloading and re-posting media from channels with "Restrict saving content". The protected check stays.
+- [x] Links such as diskwala: already covered by the rule's existing "replace all links" field (needs http(s):// or www.); the Regex switch stays Telegram-only.
+- [ ] Owner: on the VM `git pull`, restart the worker, confirm the version line, then retest XYZ 2 with a link post.
+- [ ] Still open from discussion: remove the dummy test user, rename ForwardFlow to EaseMyChannel (after the domain is bought), global-pause worker hookup.

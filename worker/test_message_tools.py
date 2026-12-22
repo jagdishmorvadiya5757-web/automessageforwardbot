@@ -44,16 +44,55 @@ class CopyTests(unittest.IsolatedAsyncioTestCase):
         client=SimpleNamespace(download_media=download,send_file=AsyncMock(side_effect=RuntimeError("upload failed")))
         with self.assertRaises(RuntimeError): await send_copy(client,"dest",self.message(),"edited",True)
         self.assertFalse(os.path.exists(paths[0]))
-    async def test_protected_source_never_downloaded(self):
-        client=SimpleNamespace(download_media=AsyncMock(),send_file=AsyncMock())
-        with self.assertRaisesRegex(CopyUnavailable,"protected"): await send_copy(client,"dest",self.message(True),"text",True)
+    async def test_protected_media_never_downloaded_caption_still_sent(self):
+        client=SimpleNamespace(download_media=AsyncMock(),send_file=AsyncMock(),send_message=AsyncMock())
+        await send_copy(client,"dest",self.message(True),"caption",True)
         client.download_media.assert_not_called()
         client.send_file.assert_not_called()
-    async def test_size_limit_before_download(self):
-        message=self.message(); message.file.size=51*1024*1024
-        client=SimpleNamespace(download_media=AsyncMock())
-        with self.assertRaisesRegex(CopyUnavailable,"size"): await send_copy(client,"dest",message,"text",True)
+        client.send_message.assert_awaited_once_with("dest","caption",parse_mode=None)
+    async def test_protected_media_without_caption_reports_reason(self):
+        client=SimpleNamespace(download_media=AsyncMock(),send_file=AsyncMock(),send_message=AsyncMock())
+        with self.assertRaisesRegex(CopyUnavailable,"protected"): await send_copy(client,"dest",self.message(True),"",True)
         client.download_media.assert_not_called()
+        client.send_message.assert_not_called()
+    async def test_oversize_media_sends_caption_without_download(self):
+        message=self.message(); message.file.size=51*1024*1024
+        client=SimpleNamespace(download_media=AsyncMock(),send_message=AsyncMock())
+        await send_copy(client,"dest",message,"caption",True)
+        client.download_media.assert_not_called()
+        client.send_message.assert_awaited_once_with("dest","caption",parse_mode=None)
+    async def test_oversize_media_without_caption_reports_size(self):
+        message=self.message(); message.file.size=51*1024*1024
+        client=SimpleNamespace(download_media=AsyncMock(),send_message=AsyncMock())
+        with self.assertRaisesRegex(CopyUnavailable,"size"): await send_copy(client,"dest",message,"",True)
+    async def test_failed_download_sends_caption(self):
+        client=SimpleNamespace(download_media=AsyncMock(return_value=None),send_file=AsyncMock(),send_message=AsyncMock())
+        await send_copy(client,"dest",self.message(),"caption",True)
+        client.send_file.assert_not_called()
+        client.send_message.assert_awaited_once_with("dest","caption",parse_mode=None)
+    async def test_link_preview_sent_as_text_in_both_modes(self):
+        MessageMediaWebPage=type("MessageMediaWebPage",(),{})
+        for clone in (False,True):
+            message=SimpleNamespace(media=MessageMediaWebPage(),photo=None,document=None,get_chat=AsyncMock(return_value=SimpleNamespace(noforwards=False)))
+            client=SimpleNamespace(send_file=AsyncMock(),send_message=AsyncMock())
+            await send_copy(client,"dest",message,"see https://example.com",clone)
+            client.send_file.assert_not_called()
+            client.send_message.assert_awaited_once_with("dest","see https://example.com",parse_mode=None)
+    async def test_link_preview_keeps_full_text_limit(self):
+        from message_tools import has_file_media
+        MessageMediaWebPage=type("MessageMediaWebPage",(),{})
+        message=SimpleNamespace(media=MessageMediaWebPage())
+        self.assertFalse(has_file_media(message))
+        self.assertEqual(len(transform_text("x"*3000,{},has_file_media(message))),3000)
+    async def test_normal_mode_protected_media_falls_back_to_caption(self):
+        ChatForwardsRestrictedError=type("ChatForwardsRestrictedError",(Exception,),{})
+        client=SimpleNamespace(send_file=AsyncMock(side_effect=ChatForwardsRestrictedError()),send_message=AsyncMock())
+        await send_copy(client,"dest",self.message(),"caption",False)
+        client.send_message.assert_awaited_once_with("dest","caption",parse_mode=None)
+    async def test_normal_mode_other_errors_still_raise(self):
+        client=SimpleNamespace(send_file=AsyncMock(side_effect=RuntimeError("boom")),send_message=AsyncMock())
+        with self.assertRaises(RuntimeError): await send_copy(client,"dest",self.message(),"caption",False)
+        client.send_message.assert_not_called()
     async def test_old_path_unchanged(self):
         message=self.message(); client=SimpleNamespace(send_file=AsyncMock())
         await send_copy(client,"dest",message,"text",False)
@@ -101,7 +140,7 @@ class WorkerPathTests(unittest.IsolatedAsyncioTestCase):
         async def messages(*args,**kwargs): yield message
         rt=SimpleNamespace(user_id="user",client=SimpleNamespace(get_entity=AsyncMock(return_value="chat"),iter_messages=messages),backfill_state={},backfill_running={"rule"})
         send=AsyncMock(); log=AsyncMock(); release=AsyncMock()
-        scope={"UserRuntime":object,"parse_day":lambda value,end_of_day=False:(datetime.now(timezone.utc)-timedelta(days=1)) if value else None,"datetime":datetime,"timezone":timezone,"timedelta":timedelta,"report_backfill":AsyncMock(),"entity_arg":lambda x:x,"FORWARD_DELAY":0,"message_text":lambda msg:"@SourceOne","filter_reason":lambda *args:None,"media_reason":lambda *args:None,"reserve_forwarding_slot":AsyncMock(return_value={"allowed":True}),"send_copy":send,"transform_text":transform_text,"release_forwarding_slot":release,"post_log":log,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"asyncio":SimpleNamespace(sleep=AsyncMock())}
+        scope={"UserRuntime":object,"has_file_media":lambda m:True,"parse_day":lambda value,end_of_day=False:(datetime.now(timezone.utc)-timedelta(days=1)) if value else None,"datetime":datetime,"timezone":timezone,"timedelta":timedelta,"report_backfill":AsyncMock(),"entity_arg":lambda x:x,"FORWARD_DELAY":0,"message_text":lambda msg:"@SourceOne","filter_reason":lambda *args:None,"media_reason":lambda *args:None,"reserve_forwarding_slot":AsyncMock(return_value={"allowed":True}),"send_copy":send,"transform_text":transform_text,"release_forwarding_slot":release,"post_log":log,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"asyncio":SimpleNamespace(sleep=AsyncMock())}
         function=self.load_function("run_backfill",scope)
         await function(rt,{"id":"rule","source":"@source","destination":"@dest","backfill_from":"2026-12-19","clone_mode":True,"regex_cleaner":True,"regex_replacement":"@MyChannel"})
         send.assert_awaited_once_with(rt.client,"chat",message,"@MyChannel",True)

@@ -12,6 +12,8 @@ TELEGRAM_RE = re.compile(
 TRAILING_PUNCTUATION = ".,!?;:)]}"
 CAPTION_LIMIT = 1024
 TEXT_LIMIT = 4096
+PROTECTED_REASON = "Source content is protected by Telegram. Ask its owner for permission; protected media cannot be copied."
+SIZE_REASON = "Media exceeds the clone file-size limit (default 50 MB)."
 
 
 def clean_telegram_references(text, replacement=""):
@@ -51,27 +53,47 @@ class CopyUnavailable(Exception):
     """Readable reason; never bypass Telegram's content restrictions."""
 
 
+def is_link_preview(message):
+    """A link preview is a web page card, not a file that can be sent."""
+    media = getattr(message, "media", None)
+    if media is None:
+        return False
+    return type(media).__name__ == "MessageMediaWebPage" or getattr(message, "web_preview", None) is not None
+
+
+def has_file_media(message):
+    return getattr(message, "media", None) is not None and not is_link_preview(message)
+
+
+async def send_text(client, destination, text, reason=None):
+    """Send text as a fresh post; `reason` explains why the media was left out."""
+    if not text.strip():
+        raise CopyUnavailable(reason or "Message is empty after text editing.")
+    return await client.send_message(destination, text, parse_mode=None)
+
+
 async def send_copy(client, destination, message, text, clone_mode=False):
     media = getattr(message, "media", None)
+    if not has_file_media(message):
+        # Text or link-only post: Telegram builds a fresh link preview itself.
+        return await send_text(client, destination, text)
     if not clone_mode:
-        if media is not None:
+        try:
             return await client.send_file(destination, file=media, caption=text or "")
-        if not text.strip():
-            raise CopyUnavailable("Message is empty after text editing.")
-        return await client.send_message(destination, text)
+        except Exception as error:
+            if type(error).__name__ != "ChatForwardsRestrictedError":
+                raise
+            return await send_text(client, destination, text, PROTECTED_REASON)
 
     # Clone is not an authorization bypass. Check both message and source chat.
+    # When media cannot be copied, the edited caption is still delivered.
     chat = await message.get_chat()
     if getattr(message, "noforwards", False) or getattr(chat, "noforwards", False):
-        raise CopyUnavailable("Source content is protected by Telegram. Ask its owner for permission; clone cannot bypass protection.")
+        return await send_text(client, destination, text, PROTECTED_REASON)
     photo = getattr(message, "photo", None)
     document = getattr(message, "document", None)
     if photo is None and document is None:
-        if media is not None and getattr(message, "web_preview", None) is None:
-            raise CopyUnavailable("Clone supports text, photos, video, audio and documents; this media type is not supported.")
-        if not text.strip():
-            raise CopyUnavailable("Message is empty after text editing.")
-        return await client.send_message(destination, text, parse_mode=None)
+        return await send_text(client, destination, text, "Clone supports text, photos, video, audio and documents; this media type is not supported.")
 
     # Disk-backed download, one file at a time per user's forwarding queue.
     # Owner may reduce the cap; upper bound stays conservative for the free VM.
@@ -79,17 +101,20 @@ async def send_copy(client, destination, message, text, clone_mode=False):
     file_info = getattr(message, "file", None)
     size = getattr(file_info, "size", None)
     if size and size > max_bytes:
-        raise CopyUnavailable("Media exceeds the clone file-size limit (default 50 MB).")
+        return await send_text(client, destination, text, SIZE_REASON)
     async def progress(current, total):
         if current > max_bytes or (total and total > max_bytes):
-            raise CopyUnavailable("Media exceeds the clone file-size limit (default 50 MB).")
+            raise CopyUnavailable(SIZE_REASON)
     with tempfile.TemporaryDirectory(prefix="ff-clone-") as folder:
         filename = os.path.basename(getattr(file_info, "name", None) or ("photo.jpg" if photo is not None else "media"))
-        path = await client.download_media(message, file=os.path.join(folder, filename), progress_callback=progress)
-        if not path or not os.path.isfile(path):
-            raise CopyUnavailable("Telegram could not download this media; check source access and retry.")
-        if os.path.getsize(path) > max_bytes:
-            raise CopyUnavailable("Media exceeds the clone file-size limit (default 50 MB).")
+        try:
+            path = await client.download_media(message, file=os.path.join(folder, filename), progress_callback=progress)
+            if not path or not os.path.isfile(path):
+                raise CopyUnavailable("Telegram could not download this media; check source access and retry.")
+            if os.path.getsize(path) > max_bytes:
+                raise CopyUnavailable(SIZE_REASON)
+        except CopyUnavailable as error:
+            return await send_text(client, destination, text, str(error))
         # Telegram's original media attributes preserve video/audio presentation.
         return await client.send_file(
             destination, file=path, caption=text or "", parse_mode=None,
