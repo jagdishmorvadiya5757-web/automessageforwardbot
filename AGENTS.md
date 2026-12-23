@@ -20,3 +20,5 @@
 - Admin routes live under the guarded `/admin` layout; admin UI modules live in `src/components/admin` and use the shared `assertAdmin` server guard for privileged functions. Why: separate layouts and fail-closed authorization keep normal users out.
 
 - Worker text transforms and permitted-media fresh copies share `worker/message_tools.py` for live and history paths; fixed regex patterns only, protected content is never bypassed. Why: consistent output, bounded media downloads and one tested copy path.
+
+- The live rule editor is shared with admin dummy scenarios in src/components/rules; scenarios live only in admin_test_scenarios, never in Telegram session tables or the public OTP flow. Why: test UI without forwarding real messages or creating a sign-in bypass.

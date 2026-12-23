@@ -69,6 +69,15 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
     });
 
+    // Deleted accounts cannot use already-issued bearer tokens. Missing SQL 13
+    // retains legacy behavior until the owner applies the migration.
+    const { data: deleted, error: deletionError } = await (supabase as any)
+      .from("deleted_accounts").select("user_id").eq("user_id", claims.sub).maybeSingle();
+    if (deleted) throw new Error("Unauthorized: Account deleted");
+    if (deletionError && !["42P01", "PGRST205"].includes(deletionError.code)) {
+      throw new Error("Could not verify account access.");
+    }
+
     return next({
       context: { supabase, userId: claims.sub as string, claims },
     });

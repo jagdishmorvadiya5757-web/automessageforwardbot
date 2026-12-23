@@ -144,3 +144,12 @@ Clone is not protected-chat bypass and does not guarantee resolution of every Te
 - [x] Links such as diskwala: already covered by the rule's existing "replace all links" field (needs http(s):// or www.); the Regex switch stays Telegram-only.
 - [ ] Owner: on the VM `git pull`, restart the worker, confirm the version line, then retest XYZ 2 with a link post.
 - [ ] Still open from discussion: remove the dummy test user, rename ForwardFlow to EaseMyChannel (after the domain is bought), global-pause worker hookup.
+
+# Current request: optional rule features and admin tests
+- [ ] Blank feature count + unique dropdowns; preserve existing settings, reset removed settings, mobile layout.
+- [ ] Preserve rule-list position after editing/saving/deleting.
+- [ ] Admin-only isolated test scenarios; no public fixed-OTP shortcut.
+- [ ] Safe admin deletion, protected owner/admin accounts; manual SQL if required.
+- [ ] Current plan locks only; future allocations wait for owner.
+- [ ] Unit tests, browser checks, build check and commit.
+Planned files: app.index.tsx, rule-features.ts/tests, admin.users.tsx, AdminTestSandbox.tsx, admin-testing.functions.ts, admin-testing.ts/tests, numbered Oracle SQL, roadmap.md. Auth/OTP and worker remain unchanged.

@@ -11,6 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminTestSandbox } from "@/components/admin/AdminTestSandbox";
+import { deleteUserAdmin } from "@/lib/admin-testing.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
@@ -24,6 +26,8 @@ function UsersPage() {
   const qc = useQueryClient();
   const usersFn = useServerFn(listUsersAdmin);
   const planFn = useServerFn(setUserPlan);
+  const deleteFn = useServerFn(deleteUserAdmin);
+  const deletion = useMutation({ mutationFn: (userId: string) => deleteFn({ data: { userId, confirmation: "DELETE" } }), onSuccess: () => { changed(); toast.success("Account deleted"); }, onError: e => toast.error(e.message) });
   const blockFn = useServerFn(setUserBlocked);
   const users = useQuery({ queryKey: ["admin-users"], queryFn: () => usersFn(), retry: false });
   const changed = () => { qc.invalidateQueries({ queryKey: ["admin-users"] }); qc.invalidateQueries({ queryKey: ["admin-overview"] }); qc.invalidateQueries({ queryKey: ["admin-user"] }); };
@@ -41,6 +45,7 @@ function UsersPage() {
   const shown = all.filter((u) => matchesUserSearch(u, q));
   return <div className="space-y-4">
     <div><h1 className="text-2xl font-semibold">Users</h1><p className="text-sm text-muted-foreground">Search by name, phone number or public account ID.</p></div>
+    <AdminTestSandbox />
     <div className="grid grid-cols-3 gap-2">{[["Users", all.length], ["Active", all.filter((u) => u.isActive && !u.blocked).length], ["Blocked", all.filter((u) => u.blocked).length]].map(([label, value]) =>
       <Card key={label}><CardContent className="p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-xl font-semibold">{value}</p></CardContent></Card>)}
     </div>
@@ -56,7 +61,7 @@ function UsersPage() {
       <div className="flex flex-wrap gap-2"><Button size="sm" disabled={block.isPending} variant={u.blocked ? "outline" : "destructive"} onClick={() => {
         if (!u.blocked && !confirm("Block this user? Their sign-in and forwarding will stop.")) return;
         block.mutate({ userId: u.userId, blocked: !u.blocked });
-      }}>{u.blocked ? "Unblock" : "Block user"}</Button><Button asChild variant="outline" size="sm"><Link to="/admin/users/$id" params={{ id: u.publicId ?? u.userId }}>View account</Link></Button></div>
+      }}>{u.blocked ? "Unblock" : "Block user"}</Button><Button asChild variant="outline" size="sm"><Link to="/admin/users/$id" params={{ id: u.publicId ?? u.userId }}>View account</Link></Button><Button variant="destructive" size="sm" disabled={deletion.isPending} onClick={() => { if (prompt("Permanently delete this user’s rules and Telegram session? Payment/audit records and a blocked identity are retained. Type DELETE to confirm.") === "DELETE") deletion.mutate(u.userId); }}>Delete user</Button></div>
     </CardContent></Card>)}
     {!users.isPending && !users.isError && shown.length === 0 && <p className="text-sm text-muted-foreground">No matching users.</p>}
     {all.length >= 500 && <p className="text-xs text-muted-foreground">Showing the latest 500 accounts.</p>}
