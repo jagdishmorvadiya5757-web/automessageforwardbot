@@ -81,3 +81,12 @@ export function keepSelected(v: FeatureValues, selected: readonly RuleFeature[])
     backfill_to: has("history") ? v.backfill_to : null,
   };
 }
+
+/** Puts a feature in one dropdown slot unless another slot already holds it. */
+export function chooseFeature(slots: string[], index: number, feature: RuleFeature): string[] {
+  if (slots.some((key, i) => i !== index && key === feature)) return slots;
+  return slots.map((key, i) => (i === index ? feature : key));
+}
+export function featureCount(raw: string): number {
+  return Math.max(0, Math.min(RULE_FEATURES.length, Math.trunc(Number(raw) || 0)));
+}

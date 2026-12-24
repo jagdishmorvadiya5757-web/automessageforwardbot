@@ -538,16 +538,16 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
                 <Select
                   value={form.media_filter}
                   onValueChange={(v) => setForm({ ...form, media_filter: v })}
-                  disabled={ent ? !ent.mediaFilter : false}
+                  disabled={ent ? ent.mediaFilters.length === 0 : false}
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {MEDIA_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                      <SelectItem key={o.value} value={o.value} disabled={!!ent && !ent.mediaFilters.includes(o.value)}>{o.label}{ent && !ent.mediaFilters.includes(o.value) ? " · Locked by your plan" : ""}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <LockNote locked={!!ent && !ent.mediaFilter} />
+                <LockNote locked={!!ent && !ent.mediaFilters.includes("all")} />
               </div>
               </details>
 

@@ -14,7 +14,7 @@ export function AdminTestSandbox() {
   const list = useServerFn(listAdminTests), create = useServerFn(createAdminTest), verify = useServerFn(verifyAdminTest), clear = useServerFn(clearAdminTests);
   const tests = useQuery({ queryKey: ['admin-tests'], queryFn: () => list(), refetchInterval: 30000, retry: false });
   const [name, setName] = useState('Test customer'), [number, setNumber] = useState('TEST-1'), [codes, setCodes] = useState<Record<string, string>>({});
-  const [session, setSession] = useState<string | null>(null), [tier, setTier] = useState<Tier>('trial');
+  const [session, setSession] = useState<string | null>(null), [tier, setTier] = useState<Tier>('business');
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin-tests'] });
   const add = useMutation({ mutationFn: () => create({ data: { name, number } }), onSuccess: () => { refresh(); toast.success('Test user created'); }, onError: e => toast.error(e.message) });
   const enter = useMutation({ mutationFn: (id: string) => verify({ data: { id, code: codes[id] ?? '' } }), onSuccess: (_, id) => { setSession(id); refresh(); }, onError: e => toast.error(e.message) });
@@ -28,7 +28,7 @@ export function AdminTestSandbox() {
     <Button variant="outline" disabled={cleanup.isPending || !tests.data || tests.data.unavailable} onClick={() => { if (confirm('Delete all your dummy test users? Real users will not be changed.')) cleanup.mutate(); }}>Clear test users</Button>
     {tests.data?.tests.map(t => <div key={t.id} className="space-y-2 rounded-lg border p-3"><p className="font-medium">{t.name} · {t.test_number}</p>{t.code ? <><p className="text-sm">One-time test code: <strong>{t.code}</strong></p><div className="flex gap-2"><Input aria-label={`Test code for ${t.test_number}`} inputMode="numeric" maxLength={6} value={codes[t.id] ?? ''} onChange={e => setCodes(old => ({ ...old, [t.id]: e.target.value }))} /><Button disabled={enter.isPending} onClick={() => enter.mutate(t.id)}>Open test user</Button></div></> : <Button variant="outline" onClick={() => setSession(t.id)}>Return to test user</Button>}</div>)}
     {session && <div className="space-y-4 rounded-xl border p-3">
-      <div className="flex items-center gap-2"><Select value={tier} onValueChange={v => setTier(v as Tier)}><SelectTrigger aria-label="Test user plan"><SelectValue /></SelectTrigger><SelectContent>{(['trial', 'pro', 'business', 'expired'] as const).map(t => <SelectItem key={t} value={t}>{ENTITLEMENTS[t].label}</SelectItem>)}</SelectContent></Select><Button variant="outline" onClick={() => setSession(null)}>Close test user</Button></div>
+      <div className="flex items-center gap-2"><Select value={tier} onValueChange={v => setTier(v as Tier)}><SelectTrigger aria-label="Test user plan"><SelectValue /></SelectTrigger><SelectContent>{(['pro', 'business', 'expired'] as const).map(t => <SelectItem key={t} value={t}>{ENTITLEMENTS[t].label}</SelectItem>)}</SelectContent></Select><Button variant="outline" onClick={() => setSession(null)}>Close test user</Button></div>
       <RulesPage key={session} sandbox={{ id: session, tier }} />
     </div>}
   </CardContent></Card>;

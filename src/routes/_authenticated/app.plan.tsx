@@ -59,16 +59,17 @@ function PlanPage() {
     }
   }
 
-  const currentLimits = ENTITLEMENTS[sub?.isActive ? sub.plan : "expired"];
+  const currentLimits = ENTITLEMENTS[sub?.isActive && (sub.plan === "pro" || sub.plan === "business") ? sub.plan : "expired"];
   const expiry = sub ? planEndDate(sub) : null;
-  const featureRows: { label: string; key: keyof Pick<Entitlements, "mediaFilter" | "headerFooter" | "linkReplace" | "schedule" | "backfill"> }[] = [
-    { label: "Media filters", key: "mediaFilter" },
+  const featureRows: { label: string; key: keyof Pick<Entitlements, "forwardLimit" | "delay" | "headerFooter" | "linkReplace" | "schedule" | "backfill"> }[] = [
+    { label: "Forward limit", key: "forwardLimit" },
+    { label: "Delay time", key: "delay" },
     { label: "Header / footer", key: "headerFooter" },
     { label: "Link replace", key: "linkReplace" },
     { label: "Schedule", key: "schedule" },
     { label: "Backfill", key: "backfill" },
   ];
-  const tiers = [ENTITLEMENTS.trial, ENTITLEMENTS.pro, ENTITLEMENTS.business];
+  const tiers = [ENTITLEMENTS.pro, ENTITLEMENTS.business];
   return (
     <div className="space-y-6">
       <div>
@@ -123,13 +124,13 @@ function PlanPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Compare plans</CardTitle><CardDescription>These limits match what ForwardFlow enforces. Free Trial lasts 3 days for new users.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="text-base">Compare plans</CardTitle><CardDescription>These limits match what ForwardFlow enforces.</CardDescription></CardHeader>
         <CardContent className="overflow-x-auto">
           <table className="w-full min-w-[460px] text-left text-xs sm:text-sm">
             <thead><tr><th className="py-3 pr-3">Feature</th>{tiers.map((t) => <th key={t.tier} className="px-2 py-3">{t.label}</th>)}</tr></thead>
             <tbody>
               <tr className="border-t"><th className="py-3 pr-3 font-medium">Rules</th>{tiers.map((t) => <td key={t.tier} className="px-2 py-3">{t.maxRules}</td>)}</tr>
-              <tr className="border-t"><th className="py-3 pr-3 font-medium">Allow / block words, delay, auto-stop</th>{tiers.map((t) => <td key={t.tier} className="px-2 py-3">Included</td>)}</tr>
+              <tr className="border-t"><th className="py-3 pr-3 font-medium">Allow / block words</th>{tiers.map((t) => <td key={t.tier} className="px-2 py-3">Included</td>)}</tr>
               {featureRows.map((r) => <tr key={r.key} className="border-t"><th className="py-3 pr-3 font-medium">{r.label}</th>{tiers.map((t) => <td key={t.tier} className="px-2 py-3">{t[r.key] ? "Included" : "Not included"}</td>)}</tr>)}
             </tbody>
           </table>
