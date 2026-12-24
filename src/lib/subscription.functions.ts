@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/lib/oracle-auth-middleware";
+import { isPlanActive } from "@/lib/plan-limits";
 
 export type SubscriptionInfo = {
   plan: "trial" | "pro" | "business" | "expired";
@@ -30,20 +31,14 @@ export const getMySubscription = createServerFn({ method: "GET" })
     }
 
     const now = Date.now();
-    let endTs: number | null = null;
-    let active = data.is_active;
-    if (data.plan === "trial" && data.trial_ends_at) {
-      endTs = new Date(data.trial_ends_at).getTime();
-      if (endTs <= now) active = false;
-    } else if ((data.plan === "pro" || data.plan === "business") && data.subscription_ends_at) {
-      endTs = new Date(data.subscription_ends_at).getTime();
-      if (endTs <= now) active = false;
-    }
+    const paid = data.plan === "pro" || data.plan === "business";
+    const endTs = paid && data.subscription_ends_at ? new Date(data.subscription_ends_at).getTime() : null;
+    const active = isPlanActive(data, new Date(now).toISOString());
 
     const daysLeft = endTs !== null ? Math.max(0, Math.ceil((endTs - now) / (1000 * 60 * 60 * 24))) : null;
 
     return {
-      plan: data.plan as SubscriptionInfo["plan"],
+      plan: (paid ? data.plan : "expired") as SubscriptionInfo["plan"],
       trialEndsAt: data.trial_ends_at,
       subscriptionEndsAt: data.subscription_ends_at,
       isActive: active,

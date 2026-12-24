@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isPlanActive } from "@/lib/plan-limits";
 import { requireMasterToken } from "@/integrations/supabase/worker-auth.server";
 
 const DIRECT_ADMIN_USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -26,14 +27,7 @@ export const Route = createFileRoute("/api/public/worker/users")({
 
         const activeUserIds = new Set(
           (subs ?? [])
-            .filter((s) => {
-              if (!s.is_active) return false;
-              if (s.plan === "trial") return !!s.trial_ends_at && s.trial_ends_at > nowIso;
-              if (s.plan === "pro" || s.plan === "business") {
-                return !s.subscription_ends_at || s.subscription_ends_at > nowIso;
-              }
-              return false;
-            })
+            .filter((s) => isPlanActive(s, nowIso))
             .map((s) => s.user_id),
         );
 

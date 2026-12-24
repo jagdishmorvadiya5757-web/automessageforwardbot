@@ -1,4 +1,4 @@
-import { entitlementsFor, type Entitlements } from "@/lib/plan-limits";
+import { entitlementsFor, isPlanActive, defaultMediaFilter, type Entitlements } from "@/lib/plan-limits";
 
 export async function loadEntitlements(userId: string): Promise<Entitlements> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -11,13 +11,7 @@ export async function loadEntitlements(userId: string): Promise<Entitlements> {
     supabaseAdmin.from("user_roles").select("role").eq("user_id", userId),
   ]);
   const isAdmin = (roles ?? []).some((r: any) => r.role === "admin");
-  const now = new Date().toISOString();
-  let active = !!sub?.is_active;
-  if (sub?.plan === "trial") active = active && !!sub.trial_ends_at && sub.trial_ends_at > now;
-  else if (sub?.plan === "pro" || sub?.plan === "business")
-    active = active && !!sub.subscription_ends_at && sub.subscription_ends_at > now;
-  else active = false;
-  return entitlementsFor(sub?.plan, active, isAdmin);
+  return entitlementsFor(sub?.plan, isPlanActive(sub, new Date().toISOString()), isAdmin);
 }
 
 /** Blank out fields the plan does not unlock (also covers downgrades). */
@@ -28,10 +22,15 @@ export function gateRule<T extends Record<string, any>>(rule: T, ent: Entitlemen
     out.footer_text = null;
   }
   if (!ent.linkReplace) out.replacements = [];
-  if (!ent.mediaFilter) {
-    out.media_filter = "all";
-    out.only_video_with_caption = false;
-  }
+  if (!ent.mediaFilters.includes(out.media_filter ?? "all")) out.media_filter = defaultMediaFilter(ent);
+  out.only_video_with_caption = out.media_filter === "video_caption";
   if (!ent.schedule) out.schedule_enabled = false;
+  if (!ent.forwardLimit) out.max_forward_count = null;
+  if (!ent.delay) out.forward_delay = 0;
+  if (!ent.cloneRegex) {
+    out.clone_mode = false;
+    out.regex_cleaner = false;
+    out.regex_replacement = "";
+  }
   return out as T;
 }

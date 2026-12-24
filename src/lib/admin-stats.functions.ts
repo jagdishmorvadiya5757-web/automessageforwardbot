@@ -50,7 +50,6 @@ export const getAdminStats = createServerFn({ method: "GET" })
     const subRows = subs.data ?? [];
     const activeSubs = subRows.filter((s) => {
       if (!s.is_active) return false;
-      if (s.plan === "trial") return !!s.trial_ends_at && s.trial_ends_at > nowIso;
       if (s.plan === "pro" || s.plan === "business")
         return !s.subscription_ends_at || s.subscription_ends_at > nowIso;
       return false;

@@ -70,8 +70,7 @@ export const getAdminUserDetail = createServerFn({ method: "GET" })
     const p = (profile.data ?? {}) as Record<string, any>;
     const s = (sub.data ?? null) as Record<string, any> | null;
     let isActive = !!s?.["is_active"];
-    if (s?.["plan"] === "trial") isActive = isActive && !!s["trial_ends_at"] && s["trial_ends_at"] > now;
-    else if (s?.["plan"] === "pro" || s?.["plan"] === "business")
+    if (s?.["plan"] === "pro" || s?.["plan"] === "business")
       isActive = isActive && !!s["subscription_ends_at"] && s["subscription_ends_at"] > now;
     else isActive = false;
 

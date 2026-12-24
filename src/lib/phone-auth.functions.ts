@@ -127,9 +127,10 @@ export const startPhoneSignIn = createServerFn({ method: "POST" })
         supabaseAdmin.from("user_roles").insert({ user_id: userId, role: "user" } as never),
         supabaseAdmin.from("subscriptions").insert({
           user_id: userId,
-          plan: "trial",
-          trial_ends_at: new Date(Date.now() + 3 * 864e5).toISOString(),
-          is_active: true,
+          // No free trial: a new account has no plan until it pays.
+          plan: "expired",
+          trial_ends_at: new Date().toISOString(),
+          is_active: false,
         } as never),
         supabaseAdmin.from("wallets").insert({ user_id: userId, balance: 0 } as never),
       ];
