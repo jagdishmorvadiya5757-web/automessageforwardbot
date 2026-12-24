@@ -28,6 +28,7 @@ export type Database = {
           updated_at: string
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -66,6 +67,7 @@ export type Database = {
           note: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           counterparty_id?: string | null
@@ -95,6 +97,7 @@ export type Database = {
           streak: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits_awarded?: number
@@ -123,6 +126,7 @@ export type Database = {
           status: Database["public"]["Enums"]["forward_status"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string | null
@@ -170,7 +174,7 @@ export type Database = {
           include_keywords: string[]
           max_forward_count: number | null
           name: string | null
-          replacements: Json
+          replacements: NonNullable<Json>
           schedule_days: number[]
           schedule_enabled: boolean
           schedule_end: string | null
@@ -185,6 +189,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_rewrite?: boolean
           auto_join?: boolean
@@ -203,7 +208,7 @@ export type Database = {
           include_keywords?: string[]
           max_forward_count?: number | null
           name?: string | null
-          replacements?: Json
+          replacements?: NonNullable<Json>
           schedule_days?: number[]
           schedule_enabled?: boolean
           schedule_end?: string | null
@@ -236,7 +241,7 @@ export type Database = {
           include_keywords?: string[]
           max_forward_count?: number | null
           name?: string | null
-          replacements?: Json
+          replacements?: NonNullable<Json>
           schedule_days?: number[]
           schedule_enabled?: boolean
           schedule_end?: string | null
@@ -266,6 +271,7 @@ export type Database = {
           redeemed_by: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -308,6 +314,7 @@ export type Database = {
           updated_at: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_days?: number
@@ -348,6 +355,7 @@ export type Database = {
           referral_code: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -372,6 +380,7 @@ export type Database = {
           referred_id: string
           referrer_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits_awarded?: number
@@ -399,6 +408,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -435,6 +445,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -475,6 +486,7 @@ export type Database = {
           user_id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           can_post?: boolean
           chat_id: string
@@ -509,6 +521,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -535,6 +548,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -555,6 +569,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           created_at?: string
@@ -582,6 +597,7 @@ export type Database = {
           updated_at: string
           version: string | null
         }
+        ComputedFields: never
         Insert: {
           active_clients?: number
           detail?: string | null
@@ -613,6 +629,7 @@ export type Database = {
           token_preview: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
