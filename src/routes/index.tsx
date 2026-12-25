@@ -23,7 +23,6 @@ import {
   Smartphone,
   ListChecks,
   Rocket,
-  Gift,
   type LucideIcon,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -367,7 +366,6 @@ function Landing() {
         </Paper>
       </section>
 
-      <section className="mx-auto mt-6 w-full max-w-6xl px-4"><Link to="/invite-friends" className="flex items-center justify-between gap-4 rounded-2xl bg-sky-band p-6 text-sky-foreground shadow-paper"><div className="flex items-center gap-3"><Gift className="size-7 shrink-0" /><div><h2 className="font-display font-bold">Invite a friend, get free days</h2><p className="mt-1 text-sm text-sky-foreground/90">Learn how your invitation rewards work.</p></div></div><ArrowRight className="size-5 shrink-0" /></Link></section>
 
       {/* FAQ */}
       <section className="mx-auto mt-6 w-full max-w-6xl px-4">

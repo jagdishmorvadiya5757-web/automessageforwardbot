@@ -16,7 +16,7 @@ export const Route = createFileRoute("/terms")({
       </ul>
       <h2>Plans</h2>
       <p>Paid plans run until their end date. When a plan ends, forwarding stops until it is renewed. Your rules are kept.</p>
-      <p>New users receive a 3-day trial with up to 25 rules. Premium allows up to 10 rules; Premium Pro allows up to 25. The Pricing page describes the included tools and current published prices.</p>
+      <p>Forwarding requires an active paid plan. Premium allows up to 10 rules; Premium Pro allows up to 30. The Pricing page describes the included tools and current published prices.</p>
       <h2>Telegram access and limits</h2>
       <p>You must have access to read a source chat and permission to post in the destination. Telegram restrictions, waiting periods, session changes and service outages can affect forwarding. A paid plan does not remove Telegram's limits.</p>
       <h2>Payments and cancellation</h2>

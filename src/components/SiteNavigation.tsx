@@ -6,7 +6,6 @@ export const SITE_LINKS = [
   { to: "/tools", label: "Tools" },
   { to: "/how-it-works", label: "How it works" },
   { to: "/pricing", label: "Pricing" },
-  { to: "/invite-friends", label: "Invite friends" },
   { to: "/faqs", label: "FAQs" },
 ] as const;
 

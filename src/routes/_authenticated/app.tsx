@@ -17,7 +17,6 @@ import {
   Radio,
   CreditCard,
   UserCog,
-  Gift,
   Menu,
   Loader2,
 } from "lucide-react";
@@ -31,14 +30,13 @@ export const Route = createFileRoute("/_authenticated/app")({
   component: AppLayout,
 });
 
-// The user panel has exactly these eight sections.
+// Supported user sections.
 const nav = [
   { to: "/app/home", label: "Home", icon: LayoutGrid, exact: false },
   { to: "/app", label: "Rules", icon: ListChecks, exact: true },
   { to: "/app/channels", label: "Channels", icon: Radio, exact: false },
   { to: "/app/login", label: "Telegram", icon: Phone, exact: false },
   { to: "/app/logs", label: "Activity", icon: ScrollText, exact: false },
-  { to: "/app/rewards", label: "Rewards", icon: Gift, exact: false },
   { to: "/app/plan", label: "Plan", icon: CreditCard, exact: false },
   { to: "/app/profile", label: "Profile", icon: UserCog, exact: false },
 ] as const;

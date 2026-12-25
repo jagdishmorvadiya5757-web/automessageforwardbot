@@ -45,7 +45,7 @@ import { tzOffsetMinutes } from "@/lib/timezones";
 import { toast } from "sonner";
 import { Plus, Trash2, Pencil, ArrowRight, RotateCcw, Check, ChevronsUpDown, Search, Lock, PauseCircle } from "lucide-react";
 
-import { RULE_FEATURES, chooseFeature, featureCount, featureLocked, type RuleFeature } from "@/lib/rule-features";
+import { RULE_FEATURES, featuresOfRule, toggleFeature, keepSelected, featureLocked, type RuleFeature } from "@/lib/rule-features";
 type Rule = RuleRow;
 type Channel = ChannelRow;
 
@@ -151,8 +151,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
     onSettled: () => qc.invalidateQueries({ queryKey: ["my-settings"] }),
   });
 
-  const [featureSlots, setFeatureSlots] = useState<string[]>([]);
-  const [countInput, setCountInput] = useState("");
+  const [featureSlots, setFeatureSlots] = useState<RuleFeature[]>([]);
   const returnFocus = useRef<HTMLElement | null>(null);
   function resetFeature(key: string) {
     setForm(f => ({ ...f,
@@ -163,6 +162,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
       ...(key === "schedule" ? { schedule_enabled: false, schedule_days: [] } : {}),
       ...(key === "history" ? { run_backfill: false, backfill_from: "", backfill_to: "" } : {}),
       ...(key === "header" ? { header_text: "", footer_text: "" } : {}),
+      ...(key === "links" ? { replace_all_links: "", replace_pairs: "" } : {}),
     }));
   }
   const [open, setOpen] = useState(false);
@@ -196,28 +196,24 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
         source_type: form.source_type,
         destination: form.destination.trim(),
         destination_type: form.destination_type,
-        include_keywords: splitKw(form.include_keywords),
-        exclude_keywords: splitKw(form.exclude_keywords),
-        max_forward_count: parseLimit(form.max_forward_count),
-        forward_delay: parseDelay(form.forward_delay),
-        schedule_enabled: form.schedule_enabled,
         schedule_start: form.schedule_enabled ? form.schedule_start : null,
         schedule_end: form.schedule_enabled ? form.schedule_end : null,
         schedule_days: form.schedule_enabled ? form.schedule_days : [],
         // New rules use the saved time zone; edits keep the existing behaviour.
         schedule_tz_offset:
-          !editing && settings ? tzOffsetMinutes(settings.timezone) : -new Date().getTimezoneOffset(),
+          editing ? (editing.schedule_tz_offset ?? -new Date().getTimezoneOffset()) : settings ? tzOffsetMinutes(settings.timezone) : -new Date().getTimezoneOffset(),
         only_video_with_caption: form.media_filter === "video_caption",
         media_filter: form.media_filter,
-        header_text: form.header_text || null,
-        footer_text: form.footer_text || null,
         clone_mode: form.clone_mode,
         regex_cleaner: form.regex_cleaner,
         regex_replacement: form.regex_replacement,
-        replacements: buildReplacements(form.replace_all_links, form.replace_pairs),
-        backfill_from: form.backfill_from || null,
-        backfill_to: form.backfill_to || null,
-        run_backfill: form.run_backfill && !!form.backfill_from,
+        ...keepSelected({
+          include_keywords: splitKw(form.include_keywords), exclude_keywords: splitKw(form.exclude_keywords),
+          max_forward_count: parseLimit(form.max_forward_count), forward_delay: parseDelay(form.forward_delay),
+          schedule_enabled: form.schedule_enabled, header_text: form.header_text || null, footer_text: form.footer_text || null,
+          replacements: buildReplacements(form.replace_all_links, form.replace_pairs), run_backfill: form.run_backfill,
+          backfill_from: form.backfill_from || null, backfill_to: form.backfill_to || null,
+        }, featureSlots),
         },
       }),
     onSuccess: () => {
@@ -258,15 +254,14 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
 
   function openNew() {
     returnFocus.current = document.activeElement as HTMLElement;
-    setFeatureSlots([]); setCountInput("");
+    setFeatureSlots([]);
     setEditing(null);
-    setForm(empty);
+    setForm({ ...empty, media_filter: ent?.mediaFilters[0] ?? "all" });
     setOpen(true);
   }
   function openEdit(r: Rule) {
     returnFocus.current = document.activeElement as HTMLElement;
-    const selected = [r.include_keywords.length ? "allow" : "", r.exclude_keywords.length ? "block" : "", r.max_forward_count !== null ? "limit" : "", r.forward_delay ? "delay" : "", r.schedule_enabled ? "schedule" : "", r.backfill_from ? "history" : "", r.header_text || r.footer_text ? "header" : ""].filter(Boolean);
-    setFeatureSlots(selected); setCountInput(selected.length ? String(selected.length) : "");
+    setFeatureSlots(featuresOfRule(r));
     setEditing(r);
     setForm({
       name: r.name ?? "",
@@ -393,21 +388,13 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
               />
 
               <div className="space-y-3 rounded-lg border p-3">
-                <Label htmlFor="feature-count">How many optional features?</Label>
-                <Input id="feature-count" type="number" inputMode="numeric" min={0} max={7} placeholder="Leave blank for basic forwarding" value={countInput} onChange={e => {
-                  const n = featureCount(e.target.value);
-                  featureSlots.slice(n).forEach(resetFeature);
-                  setCountInput(e.target.value === "" ? "" : String(n));
-                  setFeatureSlots(old => Array.from({ length: n }, (_, i) => old[i] ?? ""));
-                }} />
-                {featureSlots.map((key, i) => <div key={i} className="flex items-center gap-2">
-                  <Select value={key} onValueChange={v => { resetFeature(key); setFeatureSlots(old => chooseFeature(old, i, v as RuleFeature)); }}>
-                    <SelectTrigger aria-label={`Optional feature ${i + 1}`}><SelectValue placeholder="Choose a feature" /></SelectTrigger>
-                    <SelectContent>{RULE_FEATURES.filter(f => f.key === key || !featureSlots.includes(f.key)).map(f => <SelectItem key={f.key} value={f.key} disabled={featureLocked(f.key, ent)}>{f.label}{featureLocked(f.key, ent) ? " · Locked by your plan" : ""}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Button aria-label={`Remove feature ${i + 1}`} variant="ghost" size="icon" onClick={() => { resetFeature(key); setFeatureSlots(old => old.filter((_, j) => j !== i)); setCountInput(String(featureSlots.length - 1)); }}><Trash2 className="h-4 w-4" /></Button>
-                </div>)}
-                <p className="text-xs text-muted-foreground">No selection means basic forwarding. Each feature can be added once.</p>
+                <Label>Optional features</Label>
+                <Select value="" onValueChange={v => setFeatureSlots(old => toggleFeature(old, v as RuleFeature))}>
+                  <SelectTrigger aria-label="Add feature"><SelectValue placeholder="Add a feature" /></SelectTrigger>
+                  <SelectContent>{RULE_FEATURES.filter(f => !featureSlots.includes(f.key)).map(f => <SelectItem key={f.key} value={f.key} disabled={!ent || featureLocked(f.key, ent)}>{f.label}{featureLocked(f.key, ent) ? " · Locked by your plan" : ""}</SelectItem>)}</SelectContent>
+                </Select>
+                <div className="flex flex-wrap gap-2">{featureSlots.map(key => <Button key={key} size="sm" variant="outline" aria-label={`Remove ${RULE_FEATURES.find(f => f.key === key)?.label}`} onClick={() => { resetFeature(key); setFeatureSlots(old => toggleFeature(old, key)); }}>{RULE_FEATURES.find(f => f.key === key)?.label}<Trash2 className="ml-2 h-3 w-3" /></Button>)}</div>
+                <p className="text-xs text-muted-foreground">Add settings one at a time. Existing settings stay until you remove them. No selection means basic forwarding.</p>
               </div>
               {featureSlots.includes("allow") && (
               <div className="space-y-2">
@@ -551,7 +538,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
               </div>
               </details>
 
-              <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Clone mode</summary>
+              {ent?.cloneRegex && <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Clone mode</summary>
               <div className="space-y-3 rounded-lg border p-3">
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor="clone-mode">Clone mode</Label>
@@ -569,7 +556,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
                 </div>}
                 <p className="text-xs text-muted-foreground">Requires the owner's SQL 12 and worker update on the VM. No AI API key needed.</p>
               </div>
-              </details>
+              </details>}
 
               {featureSlots.includes("header") && (
               <div className="space-y-2 rounded-lg border p-3">
@@ -592,7 +579,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
               </div>
               )}
 
-              <details className="rounded-lg border p-3"><summary className="cursor-pointer text-sm font-medium">Link replace</summary>
+              {featureSlots.includes("links") && <div>
               <div className="space-y-2 rounded-lg border p-3">
                 <Label>Link replace</Label>
                 <Input
@@ -610,7 +597,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
                 />
                 <LockNote locked={!!ent && !ent.linkReplace} />
               </div>
-              </details>
+              </div>}
 
               {featureSlots.includes("history") && (
               <div className="space-y-3 rounded-lg border p-3">
@@ -627,7 +614,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
                     onCheckedChange={(v) => setForm({ ...form, run_backfill: v })}
                   />
                 </div>
-                {form.run_backfill && (
+                {(form.run_backfill || !!form.backfill_from) && (
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-xs">From date</Label>
@@ -653,9 +640,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
 
 
 
-              <p className="text-xs text-muted-foreground">
-                More features coming: Translate, Watermark, Link buttons, Duplicate filter.
-              </p>
+
             </div>
 
             <DialogFooter>

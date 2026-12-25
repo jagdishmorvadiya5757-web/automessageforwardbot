@@ -1,3 +1,4 @@
+import { applyAdminLogFilters } from "./admin-log-filters";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/oracle-auth-middleware";
@@ -130,7 +131,7 @@ const LOG_STATUSES = ["forwarded", "skipped", "error", "waiting"] as const;
 /** Admin: recent forwarding logs across every user, optionally one status. */
 export const listAllForwardingLogs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ status: z.string().max(20).optional() }).parse(d ?? {}))
+  .inputValidator((d) => z.object({ status: z.string().max(20).optional(), flood: z.boolean().optional(), before: z.string().datetime().optional(), cursorId: z.string().uuid().optional(), windowEnd: z.string().datetime().optional() }).parse(d ?? {}))
   .handler(async ({ data, context }): Promise<AdminLogRow[]> => {
     const { assertAdmin } = await import("./admin-guard.server");
     await assertAdmin(context as any);
@@ -142,8 +143,8 @@ export const listAllForwardingLogs = createServerFn({ method: "GET" })
       .select("id, user_id, rule_id, status, detail, created_at")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(200);
-    if (data.status && (LOG_STATUSES as readonly string[]).includes(data.status)) q = q.eq("status", data.status);
+      .limit(100);
+    q = applyAdminLogFilters(q, data);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
     const list = (rows ?? []) as any[];

@@ -153,3 +153,12 @@ Clone is not protected-chat bypass and does not guarantee resolution of every Te
 - [ ] Current plan locks only; future allocations wait for owner.
 - [ ] Unit tests, browser checks, build check and commit.
 Planned files: app.index.tsx, rule-features.ts/tests, admin.users.tsx, AdminTestSandbox.tsx, admin-testing.functions.ts, admin-testing.ts/tests, numbered Oracle SQL, roadmap.md. Auth/OTP and worker remain unchanged.
+
+# 25 Dec continuation — current checklist
+- [ ] Finish Add feature editor; preserve old settings and stable list position.
+- [ ] Remove user Rewards/Wallet/Credits and licence activation surfaces; redirect old URLs.
+- [ ] Update monthly ₹99/₹249 and yearly ₹999/₹2,499; remove trial/rewards public claims.
+- [ ] Existing trials stop immediately; manual Oracle catalogue update without changing payment links silently.
+- [ ] Admin flood-limit last-24-hours view with server filters and pagination.
+- [ ] Check admin sandbox/deletion, unit tests, browser UI, clean typecheck, review and commit.
+- [ ] Owner deployment/payment verification: Oracle SQL 13/14, matching Razorpay links and recurring billing setup.

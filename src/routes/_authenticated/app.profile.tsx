@@ -16,7 +16,6 @@ import { PublicIdChip } from "@/components/account/PublicIdChip";
 import { MaskedPhone } from "@/components/account/MaskedPhone";
 import { isRealName, NAME_MAX, NAME_MIN } from "@/lib/display-name";
 import { readAvatar } from "@/lib/avatar-image";
-import { getWallet } from "@/lib/wallet.functions";
 import { pageHead } from "@/lib/page-head";
 import { TIMEZONES, isKnownTimezone } from "@/lib/timezones";
 import { Switch } from "@/components/ui/switch";
@@ -30,10 +29,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import {
-  Wallet,
-  ArrowLeftRight,
-  ReceiptText,
-  CreditCard,
   UserCog,
   BookOpen,
   LifeBuoy,
@@ -62,8 +57,6 @@ function ProfilePage() {
   const fetchSub = useServerFn(getMySubscription);
   const fetchProfile = useServerFn(getMyProfile);
   const saveProfile = useServerFn(updateMyProfile);
-  const walletFn = useServerFn(getWallet);
-  const walletQ = useQuery({ queryKey: ["wallet"], queryFn: () => walletFn({}) });
   const [email, setEmail] = useState<string | null>(null);
 
   // Profile editor state
@@ -153,7 +146,7 @@ function ProfilePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-foreground">Settings & profile</h1>
-        <p className="text-sm text-muted-foreground">Your profile, wallet and support.</p>
+        <p className="text-sm text-muted-foreground">Your profile, forwarding settings and support.</p>
       </div>
 
       {/* Profile */}
@@ -321,29 +314,6 @@ function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Wallet */}
-      <Card>
-        <CardHeader className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-2">
-          <CardTitle className="flex min-w-0 items-center gap-2 text-base">
-            <Wallet className="h-4 w-4 shrink-0 text-primary" /> Wallet & credits
-          </CardTitle>
-          <Badge variant="secondary" className="shrink-0">{walletQ.data?.balance ?? "—"} credits</Badge>
-        </CardHeader>
-        <CardContent className="space-y-1">
-          <LinkRow icon={CreditCard} label="Buy credits" to="/pricing" />
-          <LinkRow icon={ArrowLeftRight} label="Transfer credits" to="/app/rewards" />
-          <LinkRow icon={ReceiptText} label="Credit transactions" to="/app/rewards" />
-          <Link
-            to="/app/plan"
-            className="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-accent"
-          >
-            <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate text-sm">My subscriptions</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </Link>
-        </CardContent>
-      </Card>
-
       {/* Support */}
       <Card>
         <CardHeader className="pb-2">
@@ -395,13 +365,12 @@ function LinkRow({
 }: {
   icon: LucideIcon;
   label: string;
-  to: "/terms" | "/privacy" | "/how-it-works" | "/contact" | "/pricing" | "/app/rewards";
+  to: "/terms" | "/privacy" | "/how-it-works" | "/contact" | "/pricing";
   destructive?: boolean;
 }) {
   return (
     <Link
       to={to}
-      {...(to === "/app/rewards" ? { hash: "wallet" } : {})}
       className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left transition-colors hover:bg-accent"
     >
       <Icon className={`h-4 w-4 shrink-0 ${destructive ? "text-destructive" : "text-muted-foreground"}`} />
