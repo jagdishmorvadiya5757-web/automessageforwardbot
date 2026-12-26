@@ -791,13 +791,13 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
                     checked={r.enabled}
                     onCheckedChange={(v) => toggle.mutate({ id: r.id, enabled: v })}
                   />
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(r)}>
+                  <Button aria-label={`Edit rule ${r.name ?? r.source}`} variant="ghost" size="icon" onClick={() => openEdit(r)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button aria-label="Reset counter" title="Reset counter" variant="ghost" size="icon" onClick={() => resetCount.mutate(r.id)}>
                     <RotateCcw className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => remove.mutate(r.id)}>
+                  <Button aria-label={`Delete rule ${r.name ?? r.source}`} variant="ghost" size="icon" onClick={() => remove.mutate(r.id)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
@@ -834,12 +834,12 @@ function EndpointPicker({
   const [manual, setManual] = useState(false);
 
   // Selected channel identifier matches a synced channel when its username/id equals value.
-  const match = channels.find((c) => (c.username ? `@${c.username}` : c.chat_id) === value);
+  const match = channels.find((c) => c.chat_id === value || (c.username ? `@${c.username}` : c.chat_id) === value);
   const showManual = channels.length === 0 || manual || (!!value && !match);
 
   return (
-    <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-      <div className="space-y-2">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+      <div className="min-w-0 space-y-2">
         <Label>{label}</Label>
         {channels.length > 0 ? (
           <Popover open={open} onOpenChange={setOpen}>
@@ -848,16 +848,17 @@ function EndpointPicker({
                 type="button"
                 variant="outline"
                 role="combobox"
+                aria-label={label}
                 aria-expanded={open}
                 className="w-full justify-between font-normal"
               >
-                <span className="truncate">
+                <span className="min-w-0 truncate">
                   {match ? match.title : value ? value : "Pick a channel"}
                 </span>
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+            <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
               <Command>
                 <CommandInput placeholder="Search channel…" />
                 <CommandList>
