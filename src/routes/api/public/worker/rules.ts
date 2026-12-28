@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
 import { loadEntitlements, gateRule } from "@/lib/plan-limits.server";
+import { liveScheduleOffset } from "@/lib/timezones";
 
 const BASE_RULE_COLUMNS =
   "id, name, source, source_type, destination, destination_type, enabled, include_keywords, exclude_keywords, forwarded_count, max_forward_count, forward_delay";
@@ -64,8 +65,11 @@ export const Route = createFileRoute("/api/public/worker/rules")({
           global_paused?: boolean;
           timezone?: string;
         };
-        const global_paused = settingsRow.global_paused === true;
+        const { getPlatformPause, getWatermarkText } = await import("@/lib/system.server");
+        // The admin's emergency switch pauses every account, on top of the user's own switch.
+        const global_paused = settingsRow.global_paused === true || (await getPlatformPause());
         const timezone = settingsRow.timezone || "Asia/Kolkata";
+        const watermark = ent.watermark ? await getWatermarkText() : "";
         let lastError = "Failed to load rules";
         for (const columns of COLUMN_SETS) {
           const { data, error } = await supabaseAdmin
@@ -74,10 +78,13 @@ export const Route = createFileRoute("/api/public/worker/rules")({
             .eq("user_id", auth.userId)
             .eq("enabled", true);
           if (!error) {
-            const rules = (data ?? []).map((rule) =>
-              gateRule({ ...DEFAULTS, ...(rule as unknown as Record<string, unknown>) }, ent),
-            );
-            return Response.json({ rules, global_paused, timezone });
+            const rules = (data ?? []).map((rule) => {
+              const gated = gateRule({ ...DEFAULTS, ...(rule as unknown as Record<string, unknown>) }, ent);
+              // Recomputed on every poll so daylight-saving changes need no rule edit.
+              gated.schedule_tz_offset = liveScheduleOffset(settingsRow.timezone, Number(gated.schedule_tz_offset) || 0);
+              return gated;
+            });
+            return Response.json({ rules, global_paused, timezone, watermark });
           }
           lastError = error.message;
           if (!isMissingColumn(error.message)) break;

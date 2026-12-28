@@ -206,6 +206,8 @@ export const saveRule = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ent = await loadEntitlements(context.userId);
+    const { assertRulesWritable } = await import("./system.server");
+    await assertRulesWritable(ent.tier === "admin");
     if (ent.tier === "expired") throw new Error("Your plan has expired. Renew to add or edit rules.");
     if (!data.id) {
       const { count } = await supabaseAdmin
@@ -359,6 +361,8 @@ export const deleteRule = createServerFn({ method: "POST" })
   .inputValidator((input: { id: string }) => input)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRulesWritable, isAdminUser } = await import("./system.server");
+    await assertRulesWritable(await isAdminUser(context.userId));
     const { error } = await supabaseAdmin
       .from("forwarding_rules")
       .delete()

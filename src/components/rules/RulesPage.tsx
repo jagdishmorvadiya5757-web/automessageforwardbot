@@ -42,6 +42,7 @@ import { ENTITLEMENTS, type Tier } from "@/lib/plan-limits";
 import { UPGRADE_HINT } from "@/lib/plan-limits";
 import { getMySettings, updateMySettings, type MySettings } from "@/lib/profile.functions";
 import { tzOffsetMinutes } from "@/lib/timezones";
+import { getSystemNotices } from "@/lib/system.functions";
 import { toast } from "sonner";
 import { Plus, Trash2, Pencil, ArrowRight, RotateCcw, Check, ChevronsUpDown, Search, Lock, PauseCircle } from "lucide-react";
 
@@ -135,6 +136,10 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
   const settingsFn = useServerFn(getMySettings);
   const updateSettingsFn = useServerFn(updateMySettings);
   const { data: settings } = useQuery({ queryKey: sandbox ? ["test-settings"] : ["my-settings"], queryFn: () => sandbox ? Promise.resolve({ globalPaused: false, timezone: "Asia/Kolkata" }) : settingsFn() });
+  const noticesFn = useServerFn(getSystemNotices);
+  const { data: notices } = useQuery({ queryKey: ["system-notices"], queryFn: () => noticesFn(), enabled: !sandbox, retry: false });
+  // Server refuses rule changes during maintenance; this only mirrors it on screen.
+  const readOnly = !sandbox && !!notices?.maintenance.enabled && ent?.tier !== "admin";
   const resume = useMutation({
     mutationFn: () => updateSettingsFn({ data: { globalPaused: false } }),
     onMutate: async () => {
@@ -343,6 +348,12 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
           </Button>
         </div>
       )}
+      {readOnly && (
+        <div role="status" className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="min-w-0">Rules are read-only during maintenance. Your forwarding keeps running; adding, editing and deleting will be back shortly.</span>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">{sandbox ? "Test user rules" : "Forwarding rules"}</h1>
@@ -352,7 +363,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button onClick={openNew}>
+            <Button onClick={openNew} disabled={readOnly}>
               <Plus className="mr-2 h-4 w-4" /> New rule
             </Button>
           </DialogTrigger>
@@ -646,7 +657,7 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
             <DialogFooter>
               <Button
                 onClick={() => save.mutate()}
-                disabled={save.isPending || !form.source.trim() || !form.destination.trim()}
+                disabled={readOnly || save.isPending || !form.source.trim() || !form.destination.trim()}
               >
                 {save.isPending ? "Saving…" : "Save rule"}
               </Button>
@@ -791,13 +802,13 @@ export function RulesPage({ sandbox }: { sandbox?: { id: string; tier: Tier } } 
                     checked={r.enabled}
                     onCheckedChange={(v) => toggle.mutate({ id: r.id, enabled: v })}
                   />
-                  <Button aria-label={`Edit rule ${r.name ?? r.source}`} variant="ghost" size="icon" onClick={() => openEdit(r)}>
+                  <Button aria-label={`Edit rule ${r.name ?? r.source}`} variant="ghost" size="icon" disabled={readOnly} onClick={() => openEdit(r)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button aria-label="Reset counter" title="Reset counter" variant="ghost" size="icon" onClick={() => resetCount.mutate(r.id)}>
                     <RotateCcw className="h-4 w-4" />
                   </Button>
-                  <Button aria-label={`Delete rule ${r.name ?? r.source}`} variant="ghost" size="icon" onClick={() => remove.mutate(r.id)}>
+                  <Button aria-label={`Delete rule ${r.name ?? r.source}`} variant="ghost" size="icon" disabled={readOnly} onClick={() => remove.mutate(r.id)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>

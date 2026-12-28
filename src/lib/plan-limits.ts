@@ -25,16 +25,18 @@ export type Entitlements = {
   backfill: boolean;
   cloneRegex: boolean;
   prioritySupport: boolean;
+  /** Forwarded posts end with the website's short credit line. */
+  watermark: boolean;
 };
 
 const ALL = { forwardLimit: true, delay: true, schedule: true, headerFooter: true, linkReplace: true, backfill: true };
 const NONE = { forwardLimit: false, delay: false, schedule: false, headerFooter: false, linkReplace: false, backfill: false };
 
 export const ENTITLEMENTS: Record<Tier, Entitlements> = {
-  pro: { tier: "pro", label: "Premium", price: "₹99", maxRules: 10, monthlyForwards: 50_000, mediaFilters: ["text", "photo"], ...NONE, cloneRegex: false, prioritySupport: false },
-  business: { tier: "business", label: "Premium Pro", price: "₹249", maxRules: 30, monthlyForwards: 150_000, mediaFilters: MEDIA_FILTERS, ...ALL, cloneRegex: CLONE_REGEX_FOR_USERS, prioritySupport: true },
-  expired: { tier: "expired", label: "No active plan", price: "", maxRules: 0, monthlyForwards: 0, mediaFilters: [], ...NONE, cloneRegex: false, prioritySupport: false },
-  admin: { tier: "admin", label: "Admin", price: "", maxRules: 100000, monthlyForwards: null, mediaFilters: MEDIA_FILTERS, ...ALL, cloneRegex: true, prioritySupport: true },
+  pro: { tier: "pro", label: "Premium", price: "₹99", maxRules: 10, monthlyForwards: 50_000, mediaFilters: ["text", "photo"], ...NONE, cloneRegex: false, prioritySupport: false, watermark: true },
+  business: { tier: "business", label: "Premium Pro", price: "₹249", maxRules: 30, monthlyForwards: 150_000, mediaFilters: MEDIA_FILTERS, ...ALL, cloneRegex: CLONE_REGEX_FOR_USERS, prioritySupport: true, watermark: false },
+  expired: { tier: "expired", label: "No active plan", price: "", maxRules: 0, monthlyForwards: 0, mediaFilters: [], ...NONE, cloneRegex: false, prioritySupport: false, watermark: false },
+  admin: { tier: "admin", label: "Admin", price: "", maxRules: 100000, monthlyForwards: null, mediaFilters: MEDIA_FILTERS, ...ALL, cloneRegex: true, prioritySupport: true, watermark: false },
 };
 
 type SubRow = { plan?: string | null; subscription_ends_at?: string | null; is_active?: boolean | null };
@@ -57,5 +59,9 @@ export function entitlementsFor(plan: string | null | undefined, active: boolean
 export function defaultMediaFilter(ent: Pick<Entitlements, "mediaFilters">): string {
   return ent.mediaFilters.includes("all") ? "all" : (ent.mediaFilters[0] ?? "all");
 }
+
+/** Credit line used until the owner saves a different one in the admin panel. */
+export const DEFAULT_WATERMARK = "⚡ Forwarded via ForwardFlow";
+export const WATERMARK_MAX_LENGTH = 120;
 
 export const UPGRADE_HINT = "Upgrade to Premium Pro to unlock";

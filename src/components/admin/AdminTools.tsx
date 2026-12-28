@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-  getAdminTools, setMaintenance, createAnnouncement, setAnnouncementActive, runLogCleanupNow,
+  getAdminTools, setMaintenance, setPlatformPause, setWatermarkText, createAnnouncement, setAnnouncementActive, runLogCleanupNow,
 } from "@/lib/system.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,9 @@ const ACTION_LABELS: Record<string, string> = {
   broadcast_sent: "Message bheja",
   broadcast_shown: "Message dobara dikhaya",
   broadcast_hidden: "Message chhupaya",
+  platform_pause_on: "Sabki forwarding PAUSE",
+  platform_pause_off: "Sabki forwarding RESUME",
+  watermark_changed: "Watermark badla",
   logs_cleaned: "Purane logs delete",
   user_blocked: "User block",
   user_unblocked: "User unblock",
@@ -132,7 +135,7 @@ export function MaintenanceCard() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Maintenance mode</CardTitle>
-        <CardDescription>ON karne par naye users sign in nahi kar paayenge aur sabko notice dikhega. Forwarding chalti rahegi.</CardDescription>
+        <CardDescription>ON karne par naye users sign in nahi kar paayenge, sabko notice dikhega (home page par bhi) aur users rules add, edit ya delete nahi kar paayenge. Forwarding chalti rahegi.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="flex items-center gap-2">
@@ -142,6 +145,53 @@ export function MaintenanceCard() {
         <Input placeholder="Notice (optional)" value={mMsg} maxLength={300} onChange={(e) => setMMsg(e.target.value)} />
         <Button disabled={busy || !d} onClick={() => run(() => maintFn({ data: { enabled: mOn, message: mMsg } }), "Save ho gaya")}>
           Save
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function PlatformPauseCard() {
+  const { d, busy, run } = useAdminTools();
+  const pauseFn = useServerFn(setPlatformPause);
+  const on = d?.platformPaused ?? false;
+  return (
+    <Card className={on ? "border-destructive/60" : undefined}>
+      <CardHeader>
+        <CardTitle className="text-base">Emergency pause (sabhi users)</CardTitle>
+        <CardDescription>ON karne par har account ki forwarding ruk jaati hai. Kisi ka rule ya on/off state nahi badalta. Worker agle check (lagbhag 1 minute) me ise padhta hai.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex items-center gap-2">
+        <Switch
+          id="platform-pause-switch"
+          checked={on}
+          disabled={busy || !d}
+          aria-label="Pause forwarding for all users"
+          onCheckedChange={(v) => run(() => pauseFn({ data: { enabled: v } }), v ? "Sabki forwarding pause" : "Forwarding resume")}
+        />
+        <span className="text-sm">{on ? "PAUSED" : "Running"}</span>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function WatermarkCard() {
+  const { d, busy, run } = useAdminTools();
+  const saveFn = useServerFn(setWatermarkText);
+  const [text, setText] = useState("");
+  useEffect(() => {
+    if (d) setText(d.watermark);
+  }, [d]);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Website watermark</CardTitle>
+        <CardDescription>Premium (₹99) users ki har forwarded post ke end me ye line judti hai. Premium Pro aur admin par nahi. Khali chhodne par default line lagegi.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <Input aria-label="Watermark text" value={text} maxLength={120} onChange={(e) => setText(e.target.value)} />
+        <Button disabled={busy || !d} onClick={() => run(() => saveFn({ data: { text } }), "Watermark save ho gaya")}>
+          Save watermark
         </Button>
       </CardContent>
     </Card>

@@ -17,8 +17,8 @@ export type Announcement = { id: string; title: string; body: string; tone: stri
 export const getSystemNotices = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
-    const { getMaintenance } = await import("./system.server");
-    const maintenance = await getMaintenance();
+    const { getMaintenance, getPlatformPause } = await import("./system.server");
+    const [maintenance, platformPaused] = await Promise.all([getMaintenance(), getPlatformPause()]);
     let announcements: Announcement[] = [];
     try {
       const { data } = await (await admin())
@@ -26,23 +26,34 @@ export const getSystemNotices = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false }).limit(3);
       announcements = data ?? [];
     } catch {}
-    return { maintenance, announcements };
+    return { maintenance, announcements, platformPaused };
   });
+
+// Public: only whether maintenance is on and its notice, for the landing page banner.
+export const getPublicMaintenance = createServerFn({ method: "GET" }).handler(async () => {
+  const { getMaintenance } = await import("./system.server");
+  const m = await getMaintenance();
+  return { enabled: m.enabled === true, message: m.enabled ? String(m.message ?? "").slice(0, 300) : "" };
+});
 
 export const getAdminTools = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context);
-    const { getMaintenance, getSetting, LOG_RETENTION_DAYS } = await import("./system.server");
+    const { getMaintenance, getSetting, getPlatformPause, getWatermarkText, LOG_RETENTION_DAYS } = await import("./system.server");
     const db = await admin();
-    const [m, cleanup, ann, audit] = await Promise.all([
+    const [m, platformPaused, watermark, cleanup, ann, audit] = await Promise.all([
       getMaintenance(),
+      getPlatformPause(),
+      getWatermarkText(),
       getSetting<{ at?: string; deleted?: number }>("log_cleanup", {}),
       db.from("announcements").select("*").order("created_at", { ascending: false }).limit(20),
       db.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(100),
     ]);
     return {
       maintenance: m,
+      platformPaused,
+      watermark,
       cleanup: { ...cleanup, retentionDays: LOG_RETENTION_DAYS },
       announcements: (ann.data ?? []) as Announcement[],
       audit: (audit.data ?? []) as { id: number; action: string; detail: Record<string, string | number | boolean | null>; created_at: string }[],
@@ -58,6 +69,28 @@ export const setMaintenance = createServerFn({ method: "POST" })
     const { setSetting, logAdminAction } = await import("./system.server");
     await setSetting("maintenance", data);
     await logAdminAction(context.userId, data.enabled ? "maintenance_on" : "maintenance_off", { message: data.message });
+    return { ok: true };
+  });
+
+export const setPlatformPause = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ enabled: z.boolean() }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { setSetting, logAdminAction } = await import("./system.server");
+    await setSetting("platform_pause", { enabled: data.enabled });
+    await logAdminAction(context.userId, data.enabled ? "platform_pause_on" : "platform_pause_off");
+    return { ok: true };
+  });
+
+export const setWatermarkText = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ text: z.string().trim().max(120) }).parse(d))
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context);
+    const { setSetting, logAdminAction } = await import("./system.server");
+    await setSetting("watermark", { text: data.text });
+    await logAdminAction(context.userId, "watermark_changed", { text: data.text });
     return { ok: true };
   });
 

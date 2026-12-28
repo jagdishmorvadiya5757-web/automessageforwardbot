@@ -17,7 +17,7 @@ import { MaskedPhone } from "@/components/account/MaskedPhone";
 import { isRealName, NAME_MAX, NAME_MIN } from "@/lib/display-name";
 import { readAvatar } from "@/lib/avatar-image";
 import { pageHead } from "@/lib/page-head";
-import { TIMEZONES, isKnownTimezone } from "@/lib/timezones";
+import { TimezonePicker } from "@/components/TimezonePicker";
 import { Switch } from "@/components/ui/switch";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -286,29 +286,14 @@ function ProfilePage() {
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="pf-timezone">Time zone</Label>
-            <Select
+            <TimezonePicker
+              id="pf-timezone"
               value={settings?.timezone ?? ""}
               disabled={!settings}
-              onValueChange={(v) => {
-                if (v !== settings?.timezone) settingsMut.mutate({ timezone: v });
-              }}
-            >
-              <SelectTrigger id="pf-timezone" className="w-full">
-                <SelectValue placeholder="Loading…" />
-              </SelectTrigger>
-              <SelectContent>
-                {settings && !isKnownTimezone(settings.timezone) && (
-                  <SelectItem value={settings.timezone}>{settings.timezone}</SelectItem>
-                )}
-                {TIMEZONES.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={(v) => settingsMut.mutate({ timezone: v })}
+            />
             <p className="text-xs text-muted-foreground">
-              Used as the default for new rule schedules.
+              Rule schedules follow this time zone, including daylight-saving changes.
             </p>
           </div>
         </CardContent>

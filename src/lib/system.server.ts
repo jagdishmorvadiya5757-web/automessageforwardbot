@@ -35,6 +35,36 @@ export type Maintenance = { enabled: boolean; message: string };
 export const getMaintenance = () =>
   getSetting<Maintenance>("maintenance", { enabled: false, message: "" });
 
+export const MAINTENANCE_WRITE_MESSAGE =
+  "Rules are read-only during maintenance. Your forwarding keeps running; please try again shortly.";
+
+/** Blocks rule changes for normal users while maintenance is on. */
+export async function assertRulesWritable(isAdmin: boolean) {
+  if (isAdmin) return;
+  const m = await getMaintenance();
+  if (m.enabled) throw new Error(MAINTENANCE_WRITE_MESSAGE);
+}
+
+export async function isAdminUser(userId: string): Promise<boolean> {
+  try {
+    const { data } = await (await db()).from("user_roles").select("role").eq("user_id", userId);
+    return (data ?? []).some((r: { role: string }) => r.role === "admin");
+  } catch {
+    return false;
+  }
+}
+
+/** Emergency switch: stops forwarding for every account until turned off. */
+export const getPlatformPause = async () =>
+  (await getSetting<{ enabled?: boolean }>("platform_pause", {})).enabled === true;
+
+/** Credit line added to posts on plans that carry it. */
+export async function getWatermarkText(): Promise<string> {
+  const { DEFAULT_WATERMARK, WATERMARK_MAX_LENGTH } = await import("./plan-limits");
+  const saved = (await getSetting<{ text?: string }>("watermark", {})).text;
+  return (typeof saved === "string" && saved.trim() ? saved.trim() : DEFAULT_WATERMARK).slice(0, WATERMARK_MAX_LENGTH);
+}
+
 /** Runs log cleanup at most once every 6 hours. Cheap to call often. */
 export async function maybeCleanupLogs() {
   try {

@@ -29,6 +29,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { LegalFooter } from "@/components/LegalPage";
 import { SITE_LINKS } from "@/components/SitePage";
 import { cn } from "@/lib/utils";
+import { PublicMaintenanceBanner } from "@/components/SystemNotices";
 import heroSky from "@/assets/hero-sky.jpg.asset.json";
 
 const TITLE = "ForwardFlow · Telegram Auto Forwarding on Autopilot";
