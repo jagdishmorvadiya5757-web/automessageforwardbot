@@ -46,7 +46,13 @@ def transform_text(text, rule, has_media=False):
         out = f"{header}\n\n{out}" if out.strip() else header
     if footer:
         out = f"{out}\n\n{footer}" if out.strip() else footer
-    return out[:CAPTION_LIMIT if has_media else TEXT_LIMIT]
+    limit = CAPTION_LIMIT if has_media else TEXT_LIMIT
+    # Reserve space for the plan credit, including long media captions.
+    watermark = str(rule.get("website_watermark") or "").strip()[:120]
+    if watermark:
+        body = out[:limit - len(watermark) - 2].rstrip()
+        return f"{body}\n\n{watermark}" if body else watermark
+    return out[:limit]
 
 
 class CopyUnavailable(Exception):

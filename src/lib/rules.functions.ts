@@ -306,6 +306,8 @@ export const startBackfill = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const ent = await loadEntitlements(context.userId);
+    const { assertRulesWritable } = await import("./system.server");
+    await assertRulesWritable(ent.tier === "admin");
     if (!ent.backfill) throw new Error("Old posts (backfill) needs Premium Pro.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await (supabaseAdmin.from("forwarding_rules") as any)
@@ -344,6 +346,8 @@ export const setRuleEnabled = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (data.enabled) {
       const ent = await loadEntitlements(context.userId);
+      const { assertRulesWritable } = await import("./system.server");
+      await assertRulesWritable(ent.tier === "admin");
       if (ent.tier === "expired") throw new Error("Your plan has expired. Renew to turn rules on.");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -376,6 +380,8 @@ export const resetRuleCounter = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => input)
   .handler(async ({ data, context }) => {
+    const { assertRulesWritable, isAdminUser } = await import("./system.server");
+    await assertRulesWritable(await isAdminUser(context.userId));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("forwarding_rules")

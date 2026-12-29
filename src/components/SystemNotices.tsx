@@ -29,7 +29,9 @@ export function SystemNotices() {
   const { data } = useQuery({ queryKey: ["system-notices"], queryFn: () => fn(), refetchInterval: 120_000, retry: false });
   // Closed notices are remembered in this browser; read after mount so the first render matches the server.
   const [hidden, setHidden] = useState<string[] | null>(null);
-  useEffect(() => setHidden(readDismissed(window.localStorage)), []);
+  useEffect(() => {
+    try { setHidden(readDismissed(window.localStorage)); } catch { setHidden([]); }
+  }, []);
   if (!data || hidden === null) return null;
   const list = data.announcements.filter((a) => !hidden.includes(a.id));
   return (
@@ -61,7 +63,10 @@ export function SystemNotices() {
           <button
             type="button"
             aria-label={`Close announcement ${a.title}`}
-            onClick={() => setHidden(addDismissed(window.localStorage, a.id))}
+            onClick={() => {
+              try { setHidden(addDismissed(window.localStorage, a.id)); }
+              catch { setHidden((h) => [...(h ?? []), a.id]); }
+            }}
             className="shrink-0 self-start text-muted-foreground"
           >
             <X className="h-4 w-4" />

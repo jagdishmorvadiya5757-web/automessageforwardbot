@@ -208,6 +208,7 @@ function RulePreview() {
 function Landing() {
   return (
     <div className="min-h-svh bg-sky-soft pb-20 text-foreground md:pb-0">
+      <PublicMaintenanceBanner />
       {/* Hero */}
       <section className="relative isolate overflow-hidden bg-sky">
         <img

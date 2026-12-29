@@ -2,6 +2,7 @@ import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from schedule_tools import schedule_reason
 from message_tools import clean_telegram_references, transform_text, send_copy, CopyUnavailable
 
 class TextTests(unittest.TestCase):
@@ -124,9 +125,9 @@ class WorkerPathTests(unittest.IsolatedAsyncioTestCase):
                 if self.calls > 1: raise asyncio.CancelledError()
                 return {"destination":"@dest","rule_id":"rule","message":object(),"text":"edited","clone_mode":True,"msg_ref":"7","delay":0}
             def task_done(self): pass
-        rt = SimpleNamespace(user_id="user",client=object(),forward_queue=Queue())
+        rt = SimpleNamespace(user_id="user",client=object(),forward_queue=Queue(),global_paused=False,watermark="",rules=[{"id":"rule","clone_mode":True}])
         send=AsyncMock(side_effect=CopyUnavailable("protected")); release=AsyncMock(); log=AsyncMock()
-        scope={"UserRuntime":object,"send_copy":send,"release_forwarding_slot":release,"post_log":log,"FORWARD_DELAY":0,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"RPCError":type("RPCError",(Exception,),{}),"asyncio":asyncio}
+        scope={"UserRuntime":object,"schedule_reason":schedule_reason,"transform_text":transform_text,"has_file_media":lambda m:False,"send_copy":send,"release_forwarding_slot":release,"post_log":log,"FORWARD_DELAY":0,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"RPCError":type("RPCError",(Exception,),{}),"asyncio":asyncio}
         function=self.load_function("forward_worker",scope)
         with self.assertRaises(asyncio.CancelledError): await function(rt)
         self.assertTrue(send.await_args.args[-1])
@@ -138,13 +139,58 @@ class WorkerPathTests(unittest.IsolatedAsyncioTestCase):
         from datetime import datetime,timezone,timedelta
         message=SimpleNamespace(id=7,date=datetime.now(timezone.utc),media=object())
         async def messages(*args,**kwargs): yield message
-        rt=SimpleNamespace(user_id="user",client=SimpleNamespace(get_entity=AsyncMock(return_value="chat"),iter_messages=messages),backfill_state={},backfill_running={"rule"})
+        rule={"id":"rule","source":"@source","destination":"@dest","backfill_from":"2026-12-19","clone_mode":True,"regex_cleaner":True,"regex_replacement":"@MyChannel"}
+        rt=SimpleNamespace(global_paused=False,watermark="",rules=[rule],user_id="user",client=SimpleNamespace(get_entity=AsyncMock(return_value="chat"),iter_messages=messages),backfill_state={},backfill_running={"rule"})
         send=AsyncMock(); log=AsyncMock(); release=AsyncMock()
-        scope={"UserRuntime":object,"has_file_media":lambda m:True,"parse_day":lambda value,end_of_day=False:(datetime.now(timezone.utc)-timedelta(days=1)) if value else None,"datetime":datetime,"timezone":timezone,"timedelta":timedelta,"report_backfill":AsyncMock(),"entity_arg":lambda x:x,"FORWARD_DELAY":0,"message_text":lambda msg:"@SourceOne","filter_reason":lambda *args:None,"media_reason":lambda *args:None,"reserve_forwarding_slot":AsyncMock(return_value={"allowed":True}),"send_copy":send,"transform_text":transform_text,"release_forwarding_slot":release,"post_log":log,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"asyncio":SimpleNamespace(sleep=AsyncMock())}
+        scope={"UserRuntime":object,"schedule_reason":schedule_reason,"POLL_INTERVAL":0,"has_file_media":lambda m:True,"parse_day":lambda value,end_of_day=False:(datetime.now(timezone.utc)-timedelta(days=1)) if value else None,"datetime":datetime,"timezone":timezone,"timedelta":timedelta,"report_backfill":AsyncMock(),"entity_arg":lambda x:x,"FORWARD_DELAY":0,"message_text":lambda msg:"@SourceOne","filter_reason":lambda *args:None,"media_reason":lambda *args:None,"reserve_forwarding_slot":AsyncMock(return_value={"allowed":True}),"send_copy":send,"transform_text":transform_text,"release_forwarding_slot":release,"post_log":log,"FloodWaitError":type("FloodWaitError",(Exception,),{}),"asyncio":SimpleNamespace(sleep=AsyncMock())}
         function=self.load_function("run_backfill",scope)
-        await function(rt,{"id":"rule","source":"@source","destination":"@dest","backfill_from":"2026-12-19","clone_mode":True,"regex_cleaner":True,"regex_replacement":"@MyChannel"})
+        await function(rt,rule)
         send.assert_awaited_once_with(rt.client,"chat",message,"@MyChannel",True)
         release.assert_not_called()
         self.assertEqual(log.await_args.args[2],"forwarded")
 
+
+class WatermarkTests(unittest.TestCase):
+    def test_text_and_media_caption_credit(self):
+        for media in (True, False):
+            self.assertEqual(transform_text('Post', {'website_watermark': 'via ForwardFlow'}, media), 'Post\n\nvia ForwardFlow')
+            self.assertEqual(transform_text('', {'website_watermark': 'via ForwardFlow'}, media), 'via ForwardFlow')
+    def test_caption_credit_survives_truncation(self):
+        result = transform_text('x'*2000, {'website_watermark': 'via ForwardFlow'}, True)
+        self.assertLessEqual(len(result), 1024)
+        self.assertTrue(result.endswith('\n\nvia ForwardFlow'))
+    def test_pro_and_admin_without_credit(self):
+        self.assertEqual(transform_text('Post', {'website_watermark': ''}), 'Post')
+
 if __name__ == "__main__": unittest.main()
+
+class PausePathTests(WorkerPathTests):
+    async def test_paused_queued_job_is_released_without_send_or_log(self):
+        import asyncio
+        class Queue:
+            def __init__(self): self.calls = 0
+            async def get(self):
+                self.calls += 1
+                if self.calls > 1: raise asyncio.CancelledError()
+                return dict(destination='@dest',rule_id='rule',message=object(),text='post',msg_ref='7',delay=0)
+            def task_done(self): pass
+        rt=SimpleNamespace(user_id='user',forward_queue=Queue(),global_paused=True)
+        send=AsyncMock(); release=AsyncMock(); log=AsyncMock()
+        scope=dict(UserRuntime=object,send_copy=send,release_forwarding_slot=release,post_log=log,FORWARD_DELAY=0,FloodWaitError=type('FloodWaitError',(Exception,),{}),RPCError=type('RPCError',(Exception,),{}),asyncio=asyncio)
+        function=self.load_function('forward_worker',scope)
+        with self.assertRaises(asyncio.CancelledError): await function(rt)
+        send.assert_not_awaited()
+        log.assert_not_awaited()
+        release.assert_awaited_once_with('user','rule')
+    async def test_paused_live_event_does_not_reserve_or_log(self):
+        import ast
+        from pathlib import Path
+        tree=ast.parse(Path(__file__).with_name('main.py').read_text())
+        f=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='make_message_handler')
+        scope={'UserRuntime':object,'post_log':AsyncMock(),'reserve_forwarding_slot':AsyncMock()}
+        exec(compile(ast.Module(body=[f],type_ignores=[]),'main.py','exec'),scope)
+        event=SimpleNamespace(get_chat=AsyncMock())
+        await scope['make_message_handler'](SimpleNamespace(global_paused=True))(event)
+        event.get_chat.assert_not_awaited()
+        scope['post_log'].assert_not_awaited()
+        scope['reserve_forwarding_slot'].assert_not_awaited()

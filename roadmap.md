@@ -1,26 +1,23 @@
-# Current work — 26 Dec completion
+# Maintenance, notices, time zones and watermark
 
-## Completed and checked
-- [x] Mobile-friendly Channels sections: All chats, private/public channels, private/public groups, bots, posting channels/groups; counts and name/username/Chat ID search in URL.
-- [x] Copy Chat ID with success/error feedback; numeric IDs resolve to synced names in the existing rule picker. Private chats do not require public links.
-- [x] Existing Resync request reused; poll the channel list every 5 seconds for up to a minute, without claiming the worker finished.
-- [x] Missing/renamed-chat FAQs and visible Plans FAQ category; removed stale Rewards label.
-- [x] Add feature editor retains existing settings, clears intentionally removed features and preserves list position after save/edit/delete. Mobile picker width and icon-button labels corrected.
-- [x] Previous changes checked: user Rewards/Wallet/Credits and licence activation removed; legacy URLs redirect; four catalogue prices ₹99/₹249/₹999/₹2,499; paid-only entitlement logic and trial-ending SQL prepared.
-- [x] Previous admin sandbox/deletion safeguards and 24-hour flood filters/cursor paging checked by unit tests; sandbox and flood navigation exercised with mock responses.
-- [x] 52 TypeScript unit tests and 21 Python worker regression tests passed. No worker code changed in this request.
-- [x] Browser UI checks at 384×857 and 1280×1800: category selection, Copy ID clipboard, search/URL reload, empty state, Resync request; existing rule settings retained in submitted payload; save/delete list position; prices and removed sections; dummy sandbox and flood older/newest navigation; public FAQs. Sample responses and mock writes only.
-- [x] Latest build entry is clean. No auth/OTP, payment webhook, schema or worker change in this request.
+## Current request
+- [x] PDF read; dialog broadcast excluded.
+- [x] Maintenance blocks normal-user rule creation, editing and deletion server-side; admin repairs and turning rules off remain available.
+- [x] Landing-page maintenance banner; signed-in notice and read-only editor controls.
+- [x] Announcement dismissal remembered on this browser; safe web/Telegram links clickable.
+- [x] Search all runtime-supported country time zones; offsets recalculated per worker poll for DST. Existing rule offset retained when profile timezone is unavailable.
+- [x] Account-wide and platform-wide emergency pause enforced on incoming, queued and history posts without changing individual enabled states.
+- [x] Premium-only website footer; configurable on Admin > Maintenance; Premium Pro/admin exempt. Space reserved for long captions.
+- [ ] Finish browser checks and final regression checks.
+- [ ] Independent server/worker code review.
 
-## Owner-dependent work
-- [ ] Apply `deploy/oracle-postgres/13_admin_testing.sql` and `14_paid_only_catalogue.sql` to Oracle after backup. SQL is re-runnable; not executed here. Earlier 07–12 application was reported by owner, not queried here.
-- [ ] Configure matching Razorpay monthly/yearly links and recurring billing, then verify real purchases. ₹2 refund and delayed auto-debit are not implemented or verified by this task.
-- [ ] Real account checks on the deployed app: channel sync/renames, Telegram sends, rule saves/deletes, admin sandbox and real deletion authorization. Preview session restored by the sign-in helper redirected to /auth, so real signed-in checks could not run. Browser mocks do not prove authorization or Oracle writes.
-- [ ] Publish updated website after required Oracle SQL/payment configuration and real account checks.
-- [ ] Separate previously discussed worker work: global pause/time-zone hookup; multi-worker/API setup. No worker changes authorized by this UI request.
-- [ ] Separately confirm monthly posting-cap enforcement and account-wide safety throttling before advertising guarantees. No universal Telegram-safe posting rate is promised.
+## Owner-dependent deployment
+- [ ] Publish website changes, pull updated source on Oracle and restart forwardflow service. New worker version: 2026-12-28-maintenance-watermark-v21. No new SQL required beyond previously supplied settings tables.
+- [ ] Verify real Telegram text/photo/video with captions, live/history sends, maintenance rule lock, account pause/resume and emergency pause. Pause is observed on the next worker poll; in-flight Telegram sends cannot be undone.
+- [ ] Confirm watermark name (ForwardFlow currently used; admin can change it).
 
-## Discovery limits
-- Current worker sync emits channels, groups and bots, not personal/Premium users. Posting permission is not an admin-role flag, so categories are labelled Can post rather than Admin.
-- This UI change does not repair stale Telegram titles or guarantee that every joined chat is returned. Deep/fresh worker sync and a separate helper Telegram bot remain future work.
-- External resources were blocked in mock browser checks; resulting resource-load console errors are test isolation, with no page exceptions.
+## Earlier owner-dependent work
+- [ ] Razorpay recurring billing and matching monthly/yearly purchase links; real purchase/refund checks.
+- [ ] Oracle SQL 13/14 reported applied by owner, not independently queried here.
+- [ ] Full post-login visual redesign remains separate and unstarted.
+- [ ] Dialog broadcast, multi-worker/public APIs and monthly posting-cap guarantees excluded.

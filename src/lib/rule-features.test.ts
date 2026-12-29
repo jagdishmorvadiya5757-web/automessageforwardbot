@@ -71,3 +71,10 @@ describe("plan locks", () => {
     expect(out).toMatchObject({ media_filter: "video", max_forward_count: 5, forward_delay: 3, header_text: "x", schedule_enabled: true, clone_mode: false });
   });
 });
+
+it('only Premium posts have the website watermark', () => {
+  expect(ENTITLEMENTS.pro.watermark).toBe(true);
+  expect(ENTITLEMENTS.business.watermark).toBe(false);
+  expect(ENTITLEMENTS.admin.watermark).toBe(false);
+  expect(ENTITLEMENTS.expired.watermark).toBe(false);
+});

@@ -23,6 +23,7 @@ from telethon import TelegramClient, events
 from telethon.errors import FloodWaitError, RPCError, SessionPasswordNeededError
 from telethon.sessions import StringSession
 from message_tools import transform_text, send_copy, has_file_media
+from schedule_tools import schedule_reason
 
 load_dotenv()
 
@@ -40,7 +41,7 @@ FORWARD_DELAY = float(os.environ.get("FORWARD_DELAY", "0"))
 FLOOD_WAIT_EXTRA = float(os.environ.get("FLOOD_WAIT_EXTRA", "3"))
 
 BASE_HEADERS = {"Authorization": f"Bearer {WORKER_TOKEN}"}
-WORKER_VERSION = "2026-12-22-link-preview-v20"
+WORKER_VERSION = "2026-12-28-maintenance-watermark-v21"
 
 http = httpx.AsyncClient(timeout=30)
 
@@ -67,6 +68,8 @@ class UserRuntime:
         self.my_id: Optional[int] = None
         self.forward_queue: "asyncio.Queue[dict]" = asyncio.Queue()
         self.login_ctx: dict = {"phone": None, "phone_code_hash": None}
+        self.global_paused = True  # fail closed until the first successful rules poll
+        self.watermark = ""
         self.forwarding_started = False
         self.pending = True  # supervisor flips this from the /users payload
         self.wake = asyncio.Event()  # set by supervisor to end an idle sleep early
@@ -467,6 +470,28 @@ async def run_backfill(rt: UserRuntime, rule: dict):
                 )
                 return
 
+            # Pause history without losing its position. Re-read current rule after resume.
+            while rt.global_paused and rt.backfill_state.get(rule_id) != "cancelled":
+                await asyncio.sleep(POLL_INTERVAL)
+            if rt.backfill_state.get(rule_id) == "cancelled":
+                await report_backfill(user_id, rule_id, status="cancelled", done=done, detail="stopped")
+                return
+            current_rule = next((r for r in rt.rules if str(r["id"]) == rule_id), None)
+            if current_rule is None:
+                await report_backfill(user_id, rule_id, status="cancelled", done=done, detail="rule disabled")
+                return
+            rule = current_rule
+            while schedule_reason(rule):
+                await asyncio.sleep(POLL_INTERVAL)
+                if rt.backfill_state.get(rule_id) == "cancelled":
+                    await report_backfill(user_id, rule_id, status="cancelled", done=done, detail="stopped")
+                    return
+                current_rule = next((r for r in rt.rules if str(r["id"]) == rule_id), None)
+                if current_rule is None:
+                    await report_backfill(user_id, rule_id, status="cancelled", done=done, detail="rule disabled")
+                    return
+                rule = current_rule
+
             when = getattr(message, "date", None)
             if when is None:
                 continue
@@ -494,7 +519,12 @@ async def run_backfill(rt: UserRuntime, rule: dict):
             sent = False
             for _attempt in range(5):
                 try:
-                    out_text = transform_text(text, rule, has_file_media(message))
+                    while rt.global_paused:
+                        await asyncio.sleep(POLL_INTERVAL)
+                    if rt.backfill_state.get(rule_id) == "cancelled":
+                        await release_forwarding_slot(user_id, rule_id)
+                        return
+                    out_text = transform_text(text, {**rule, "website_watermark": rt.watermark}, has_file_media(message))
                     await send_copy(rt.client, dest, message, out_text or "", bool(rule.get("clone_mode")))
                     sent = True
                     break
@@ -532,7 +562,13 @@ async def run_backfill(rt: UserRuntime, rule: dict):
 async def refresh_rules(rt: UserRuntime):
 
     while True:
-        data = await api_get("/api/public/worker/rules", rt.user_id) or {}
+        data = await api_get("/api/public/worker/rules", rt.user_id)
+        if data is None:
+            rt.global_paused = True
+            await asyncio.sleep(POLL_INTERVAL)
+            continue
+        rt.global_paused = data.get("global_paused") is True
+        rt.watermark = str(data.get("watermark") or "")
         rules = data.get("rules", [])
         grouped: dict[str, list[dict]] = {}
         for rule in rules:
@@ -548,7 +584,8 @@ async def refresh_rules(rt: UserRuntime):
         for rule in rules:
             rule_id = str(rule["id"])
             if (
-                rule.get("backfill_status") == "pending"
+                not rt.global_paused
+                and rule.get("backfill_status") == "pending"
                 and rule.get("backfill_from")
                 and rule_id not in rt.backfill_running
             ):
@@ -632,47 +669,6 @@ def media_reason(message, rule: dict) -> Optional[str]:
         return None
     if kind != mode:
         return f"only {mode} allowed (got {kind})"
-    return None
-
-
-def _hhmm(value) -> Optional[int]:
-    """'HH:MM' -> minutes since midnight."""
-    if not value:
-        return None
-    try:
-        hh, mm = str(value).strip().split(":")[:2]
-        return int(hh) * 60 + int(mm)
-    except Exception:
-        return None
-
-
-def schedule_reason(rule: dict) -> Optional[str]:
-    """None when the rule may run right now, else why it is outside its schedule."""
-    if not rule.get("schedule_enabled"):
-        return None
-    start = _hhmm(rule.get("schedule_start"))
-    end = _hhmm(rule.get("schedule_end"))
-    if start is None or end is None or start == end:
-        return None
-
-    offset = int(rule.get("schedule_tz_offset") or 0)
-    local = datetime.now(timezone.utc) + timedelta(minutes=offset)
-    minutes = local.hour * 60 + local.minute
-    # python weekday(): Mon=0..Sun=6 -> convert to Sun=0..Sat=6
-    weekday = (local.weekday() + 1) % 7
-
-    if start < end:
-        inside = start <= minutes < end
-        day_of_window = weekday
-    else:  # overnight window, e.g. 22:00 -> 06:00
-        inside = minutes >= start or minutes < end
-        day_of_window = weekday if minutes >= start else (weekday - 1) % 7
-
-    days = [int(d) for d in (rule.get("schedule_days") or []) if str(d).strip() != ""]
-    if days and day_of_window not in days:
-        return "outside scheduled days"
-    if not inside:
-        return "outside scheduled hours"
     return None
 
 
@@ -763,6 +759,8 @@ async def is_message_from_me(event, my_id: Optional[int]) -> bool:
 
 def make_message_handler(rt: UserRuntime):
     async def on_message(event):
+        if rt.global_paused:
+            return
         chat = await event.get_chat()
         keys = source_keys_for_chat(chat)
         matched = []
@@ -804,7 +802,7 @@ def make_message_handler(rt: UserRuntime):
                 "rule_id": rule["id"],
                 "source": rule["source"],
                 "destination": rule["destination"],
-                "text": transform_text(text, rule, has_file_media(event.message)),
+                "text": text,
                 "message": event.message,
                 "clone_mode": bool(rule.get("clone_mode")),
                 "msg_ref": str(event.message.id),
@@ -830,8 +828,17 @@ async def forward_worker(rt: UserRuntime):
 
         while True:
             try:
+                # Check again after a delay or FloodWait: never send while paused.
+                if rt.global_paused:
+                    await release_forwarding_slot(rt.user_id, job["rule_id"])
+                    break
+                current_rule = next((r for r in rt.rules if r["id"] == job["rule_id"]), None)
+                if current_rule is None or schedule_reason(current_rule):
+                    await release_forwarding_slot(rt.user_id, job["rule_id"])
+                    break
                 message = job.get("message")
-                await send_copy(rt.client, entity, message, job["text"] or "", job.get("clone_mode", False))
+                out = transform_text(job["text"], {**current_rule, "website_watermark": rt.watermark}, has_file_media(message))
+                await send_copy(rt.client, entity, message, out, bool(current_rule.get("clone_mode")))
                 await post_log(rt.user_id, job["rule_id"], "forwarded", f"to {dest}", job["msg_ref"])
                 break
             except FloodWaitError as e:
