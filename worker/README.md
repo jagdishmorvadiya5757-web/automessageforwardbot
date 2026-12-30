@@ -65,3 +65,24 @@ Before public release, check with an authorized test account: text + caption,
 photo, video and document copies, protected-source refusal, error logs,
 forward counters, and temp-disk usage. Tests here use fake Telegram clients,
 not the production Oracle worker or real Telegram media.
+
+## Maintenance, pause and credit line (v21)
+
+- Website maintenance leaves Telegram forwarding running. The separately named admin emergency pause stops every account on the next successful rules poll.
+- The worker starts paused until its first successful feed. On feed failure it stays paused until it can read current settings again.
+- A user's global pause skips new live posts without logs/count reservations. Already queued posts release their slots instead of sending. Those skipped posts are not automatically replayed after resume. Running history jobs wait at their current position.
+- The rules feed supplies a current schedule offset from the profile's IANA zone, recalculated on every poll for DST; missing profile settings retain the rule's original offset.
+- The server supplies the website credit only for Premium. Text and photo/video captions reserve room for it; Premium Pro/admin do not get a credit. Admin > Maintenance can change its text; default: `⚡ Forwarded via EaseMyChannel`.
+- Changes are noticed on the next rules poll (`POLL_INTERVAL`, default 10 seconds), not instantly. In-flight Telegram sends cannot be undone. Deploy the website and pull/restart the worker together; no new SQL is needed if the existing app_settings/profiles migrations are already applied.
+
+After publishing the website, on the Oracle VM:
+
+```bash
+cd ~/automessageforwardbot
+git pull
+sudo systemctl restart forwardflow
+sudo systemctl status forwardflow --no-pager
+sudo journalctl -u forwardflow -n 30 --no-pager
+```
+
+Expect worker version `2026-12-28-maintenance-watermark-v21`. Do not start a second `python main.py` beside the service.

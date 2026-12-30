@@ -61,7 +61,7 @@ export function defaultMediaFilter(ent: Pick<Entitlements, "mediaFilters">): str
 }
 
 /** Credit line used until the owner saves a different one in the admin panel. */
-export const DEFAULT_WATERMARK = "⚡ Forwarded via ForwardFlow";
+export const DEFAULT_WATERMARK = "⚡ Forwarded via EaseMyChannel";
 export const WATERMARK_MAX_LENGTH = 120;
 
 export const UPGRADE_HINT = "Upgrade to Premium Pro to unlock";

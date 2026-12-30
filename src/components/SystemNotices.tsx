@@ -52,7 +52,7 @@ export function SystemNotices() {
         <div
           key={a.id}
           className={`flex gap-3 rounded-lg border p-3 text-sm ${
-            a.tone === "warning" ? "border-destructive/40 bg-destructive/5" : "border-primary/30 bg-primary/5"
+            a.tone === "warning" ? "border-warning/40 bg-warning/10" : a.tone === "success" ? "border-success/40 bg-success/10" : "border-primary/30 bg-primary/5"
           }`}
         >
           <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

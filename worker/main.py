@@ -519,8 +519,18 @@ async def run_backfill(rt: UserRuntime, rule: dict):
             sent = False
             for _attempt in range(5):
                 try:
-                    while rt.global_paused:
+                    # Recheck current settings after a flood wait or pause.
+                    while rt.global_paused or schedule_reason(rule):
+                        if rt.backfill_state.get(rule_id) == "cancelled":
+                            await release_forwarding_slot(user_id, rule_id)
+                            return
                         await asyncio.sleep(POLL_INTERVAL)
+                        rule = next((r for r in rt.rules if str(r["id"]) == rule_id), rule)
+                    current_rule = next((r for r in rt.rules if str(r["id"]) == rule_id), None)
+                    if current_rule is None:
+                        await release_forwarding_slot(user_id, rule_id)
+                        return
+                    rule = current_rule
                     if rt.backfill_state.get(rule_id) == "cancelled":
                         await release_forwarding_slot(user_id, rule_id)
                         return

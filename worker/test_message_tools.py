@@ -153,16 +153,15 @@ class WorkerPathTests(unittest.IsolatedAsyncioTestCase):
 class WatermarkTests(unittest.TestCase):
     def test_text_and_media_caption_credit(self):
         for media in (True, False):
-            self.assertEqual(transform_text('Post', {'website_watermark': 'via ForwardFlow'}, media), 'Post\n\nvia ForwardFlow')
-            self.assertEqual(transform_text('', {'website_watermark': 'via ForwardFlow'}, media), 'via ForwardFlow')
+            self.assertEqual(transform_text('Post', {'website_watermark': 'via EaseMyChannel'}, media), 'Post\n\nvia EaseMyChannel')
+            self.assertEqual(transform_text('', {'website_watermark': 'via EaseMyChannel'}, media), 'via EaseMyChannel')
     def test_caption_credit_survives_truncation(self):
-        result = transform_text('x'*2000, {'website_watermark': 'via ForwardFlow'}, True)
+        result = transform_text('x'*2000, {'website_watermark': 'via EaseMyChannel'}, True)
         self.assertLessEqual(len(result), 1024)
-        self.assertTrue(result.endswith('\n\nvia ForwardFlow'))
+        self.assertTrue(result.endswith('\n\nvia EaseMyChannel'))
     def test_pro_and_admin_without_credit(self):
         self.assertEqual(transform_text('Post', {'website_watermark': ''}), 'Post')
 
-if __name__ == "__main__": unittest.main()
 
 class PausePathTests(WorkerPathTests):
     async def test_paused_queued_job_is_released_without_send_or_log(self):
@@ -194,3 +193,5 @@ class PausePathTests(WorkerPathTests):
         event.get_chat.assert_not_awaited()
         scope['post_log'].assert_not_awaited()
         scope['reserve_forwarding_slot'].assert_not_awaited()
+
+if __name__ == "__main__": unittest.main()

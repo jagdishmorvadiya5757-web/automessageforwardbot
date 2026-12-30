@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { featureLocked, featuresOfRule, keepSelected, toggleFeature } from "./rule-features";
-import { ENTITLEMENTS, entitlementsFor, isPlanActive } from "./plan-limits";
+import { DEFAULT_WATERMARK, ENTITLEMENTS, entitlementsFor, isPlanActive } from "./plan-limits";
 import { gateRule } from "./plan-limits.server";
 
 const saved = {
@@ -78,3 +78,5 @@ it('only Premium posts have the website watermark', () => {
   expect(ENTITLEMENTS.admin.watermark).toBe(false);
   expect(ENTITLEMENTS.expired.watermark).toBe(false);
 });
+
+it("uses the owner's EaseMyChannel credit line", () => { expect(DEFAULT_WATERMARK).toBe("⚡ Forwarded via EaseMyChannel"); });
