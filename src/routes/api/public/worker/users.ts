@@ -74,7 +74,10 @@ export const Route = createFileRoute("/api/public/worker/users")({
         if (authErr) return new Response(authErr.message, { status: 500 });
 
         for (const a of authRows ?? []) {
-          if (!activeUserIds.has(a.user_id)) continue;
+          // Login must work before payment. Only connection/authentication actions
+          // bypass subscription discovery; the rules feed still requires a paid plan.
+          const loginPending = ["request_code", "submit_code", "submit_password", "send_web_code", "logout"].includes(a.pending_action ?? "");
+          if (!activeUserIds.has(a.user_id) && !loginPending) continue;
           const existing = byUser.get(a.user_id);
           if (existing) {
             // A queued action (logout / sync_channels / re-login) needs fast polling.

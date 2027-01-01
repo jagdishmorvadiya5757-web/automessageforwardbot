@@ -11,7 +11,7 @@ const bodySchema = z.object({
     "logged_in",
     "error",
   ]),
-  detail: z.string().max(500).optional(),
+  detail: z.string().max(500).nullable().optional(),
   pending_action: z.string().max(50).nullable().optional(),
   phone_code_hash: z.string().max(500).nullable().optional(),
 });

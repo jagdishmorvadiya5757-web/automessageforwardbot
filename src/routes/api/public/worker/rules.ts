@@ -55,6 +55,8 @@ export const Route = createFileRoute("/api/public/worker/rules")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const ent = await loadEntitlements(auth.userId);
+        // An unpaid account may connect Telegram for sign-in, never forward.
+        if (ent.tier === "expired") return Response.json({ rules: [], global_paused: true, watermark: "" });
         // Account-wide settings for the worker; defaults apply until 10_user_settings.sql is run.
         const settings = await supabaseAdmin
           .from("profiles")
