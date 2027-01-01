@@ -24,6 +24,7 @@ from telethon.errors import FloodWaitError, RPCError, SessionPasswordNeededError
 from telethon.sessions import StringSession
 from message_tools import transform_text, send_copy, has_file_media
 from schedule_tools import schedule_reason
+from send_pacer import SendPacer, SendCancelled, safe_delay
 
 load_dotenv()
 
@@ -37,11 +38,11 @@ USERS_POLL_INTERVAL = float(os.environ.get("USERS_POLL_INTERVAL", "2"))
 IDLE_POLL_INTERVAL = int(os.environ.get("IDLE_POLL_INTERVAL", "30"))
 SPAWN_CONCURRENCY = int(os.environ.get("SPAWN_CONCURRENCY", "5"))
 SPAWN_GAP = float(os.environ.get("SPAWN_GAP", "0.4"))
-FORWARD_DELAY = float(os.environ.get("FORWARD_DELAY", "0"))
+FORWARD_DELAY = safe_delay(os.environ.get("FORWARD_DELAY", "2"))
 FLOOD_WAIT_EXTRA = float(os.environ.get("FLOOD_WAIT_EXTRA", "3"))
 
 BASE_HEADERS = {"Authorization": f"Bearer {WORKER_TOKEN}"}
-WORKER_VERSION = "2026-12-28-maintenance-watermark-v21"
+WORKER_VERSION = "2026-12-31-login-safety-v22"
 
 http = httpx.AsyncClient(timeout=30)
 
@@ -70,6 +71,7 @@ class UserRuntime:
         self.login_ctx: dict = {"phone": None, "phone_code_hash": None}
         self.global_paused = True  # fail closed until the first successful rules poll
         self.watermark = ""
+        self.send_pacer = SendPacer()
         self.forwarding_started = False
         self.pending = True  # supervisor flips this from the /users payload
         self.wake = asyncio.Event()  # set by supervisor to end an idle sleep early
@@ -457,8 +459,7 @@ async def run_backfill(rt: UserRuntime, rule: dict):
             delay = float(rule.get("forward_delay") or 0)
         except (TypeError, ValueError):
             delay = 0.0
-        if delay <= 0:
-            delay = FORWARD_DELAY
+        delay = safe_delay(max(delay, FORWARD_DELAY))
 
         scanned = 0
         async for message in rt.client.iter_messages(
@@ -534,10 +535,20 @@ async def run_backfill(rt: UserRuntime, rule: dict):
                     if rt.backfill_state.get(rule_id) == "cancelled":
                         await release_forwarding_slot(user_id, rule_id)
                         return
-                    out_text = transform_text(text, {**rule, "website_watermark": rt.watermark}, has_file_media(message))
-                    await send_copy(rt.client, dest, message, out_text or "", bool(rule.get("clone_mode")))
+                    async def copy_history():
+                        latest = next(r for r in rt.rules if str(r["id"]) == rule_id)
+                        out_text = transform_text(text, {**latest, "website_watermark": rt.watermark}, has_file_media(message))
+                        await send_copy(rt.client, dest, message, out_text or "", bool(latest.get("clone_mode")))
+                    await rt.send_pacer.run(copy_history, delay, allowed=lambda: (
+                        not rt.global_paused and rt.backfill_state.get(rule_id) != "cancelled"
+                        and any(str(r["id"]) == rule_id and not schedule_reason(r) for r in rt.rules)
+                    ), flood_extra=FLOOD_WAIT_EXTRA)
                     sent = True
                     break
+                except SendCancelled:
+                    await release_forwarding_slot(user_id, rule_id)
+                    await report_backfill(user_id, rule_id, status="cancelled", done=done, detail="paused or rule unavailable")
+                    return
                 except FloodWaitError as e:
                     wait = float(getattr(e, "seconds", 0)) + FLOOD_WAIT_EXTRA
                     await report_backfill(
@@ -558,7 +569,6 @@ async def run_backfill(rt: UserRuntime, rule: dict):
             else:
                 await release_forwarding_slot(user_id, rule_id)
 
-            await asyncio.sleep(delay if delay > 0 else 1.0)
 
         await report_backfill(
             user_id, rule_id, status="done", done=done, detail=f"{done} posts copied"
@@ -834,7 +844,7 @@ async def forward_worker(rt: UserRuntime):
             rule_delay = float(job.get("delay") or 0)
         except (TypeError, ValueError):
             rule_delay = 0.0
-        delay = rule_delay if rule_delay > 0 else FORWARD_DELAY
+        delay = safe_delay(max(rule_delay, FORWARD_DELAY))
 
         while True:
             try:
@@ -847,9 +857,17 @@ async def forward_worker(rt: UserRuntime):
                     await release_forwarding_slot(rt.user_id, job["rule_id"])
                     break
                 message = job.get("message")
-                out = transform_text(job["text"], {**current_rule, "website_watermark": rt.watermark}, has_file_media(message))
-                await send_copy(rt.client, entity, message, out, bool(current_rule.get("clone_mode")))
+                async def copy_live():
+                    latest = next(r for r in rt.rules if r["id"] == job["rule_id"])
+                    out = transform_text(job["text"], {**latest, "website_watermark": rt.watermark}, has_file_media(message))
+                    await send_copy(rt.client, entity, message, out, bool(latest.get("clone_mode")))
+                await rt.send_pacer.run(copy_live, delay, allowed=lambda: (
+                    not rt.global_paused and any(r["id"] == job["rule_id"] and not schedule_reason(r) for r in rt.rules)
+                ), flood_extra=FLOOD_WAIT_EXTRA)
                 await post_log(rt.user_id, job["rule_id"], "forwarded", f"to {dest}", job["msg_ref"])
+                break
+            except SendCancelled:
+                await release_forwarding_slot(rt.user_id, job["rule_id"])
                 break
             except FloodWaitError as e:
                 wait = float(getattr(e, "seconds", 0)) + FLOOD_WAIT_EXTRA
@@ -861,9 +879,6 @@ async def forward_worker(rt: UserRuntime):
                 break
 
         rt.forward_queue.task_done()
-        if delay > 0:
-            await post_log(rt.user_id, job["rule_id"], "waiting", f"delaying {delay}s", job["msg_ref"])
-            await asyncio.sleep(delay)
 
 
 # ---------------------------------------------------------------------------

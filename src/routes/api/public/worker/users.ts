@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { shouldServicePendingLogin } from "@/lib/worker-login";
 import { isPlanActive } from "@/lib/plan-limits";
 import { requireMasterToken } from "@/integrations/supabase/worker-auth.server";
 
@@ -76,8 +77,7 @@ export const Route = createFileRoute("/api/public/worker/users")({
         for (const a of authRows ?? []) {
           // Login must work before payment. Only connection/authentication actions
           // bypass subscription discovery; the rules feed still requires a paid plan.
-          const loginPending = ["request_code", "submit_code", "submit_password", "send_web_code", "logout"].includes(a.pending_action ?? "");
-          if (!activeUserIds.has(a.user_id) && !loginPending) continue;
+          if (!shouldServicePendingLogin(activeUserIds.has(a.user_id), a.pending_action)) continue;
           const existing = byUser.get(a.user_id);
           if (existing) {
             // A queued action (logout / sync_channels / re-login) needs fast polling.

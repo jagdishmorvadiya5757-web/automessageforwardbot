@@ -1,20 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import { loginStatusSchema as bodySchema } from "@/lib/worker-login";
 import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
-
-const bodySchema = z.object({
-  status: z.enum([
-    "logged_out",
-    "code_requested",
-    "awaiting_code",
-    "password_needed",
-    "logged_in",
-    "error",
-  ]),
-  detail: z.string().max(500).nullable().optional(),
-  pending_action: z.string().max(50).nullable().optional(),
-  phone_code_hash: z.string().max(500).nullable().optional(),
-});
 
 // POST /api/public/worker/login-status
 // The worker reports login progress. Secrets (code, 2FA password) are always
