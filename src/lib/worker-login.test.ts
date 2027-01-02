@@ -13,6 +13,13 @@ describe("worker sign-in", () => {
     expect(shouldServicePendingLogin(false, "sync_channels")).toBe(false);
     expect(shouldServicePendingLogin(false, null)).toBe(false);
   });
+  it("keeps unpaid code and 2FA entry alive after pending_action is cleared", () => {
+    const now = Date.parse("2026-12-31T12:00:00Z");
+    for (const status of ["awaiting_code", "password_needed"]) {
+      expect(shouldServicePendingLogin(false, null, { status, updated_at: "2026-12-31T11:59:00Z" }, now)).toBe(true);
+      expect(shouldServicePendingLogin(false, null, { status, updated_at: "2026-12-31T11:30:00Z" }, now)).toBe(false);
+    }
+  });
   it("accepts the worker's null detail without loosening other validation", () => {
     expect(loginStatusSchema.safeParse({ status: "logged_in", detail: null }).success).toBe(true);
     expect(loginStatusSchema.safeParse({ status: "logged_in", detail: 42 }).success).toBe(false);

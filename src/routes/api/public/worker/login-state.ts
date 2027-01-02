@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
+import { resolveWorkerUser } from "@/lib/worker-access.server";
 
 // GET /api/public/worker/login-state
 // The worker polls this to learn whether it should request a code, submit a

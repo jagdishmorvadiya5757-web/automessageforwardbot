@@ -70,14 +70,15 @@ export const Route = createFileRoute("/api/public/worker/users")({
         // spawn them so it can request/send the Telegram OTP.
         const { data: authRows, error: authErr } = await supabaseAdmin
           .from("telegram_auth")
-          .select("user_id, phone, status, pending_action")
-          .not("pending_action", "is", null);
+          .select("user_id, phone, status, pending_action, updated_at")
+          .or("pending_action.not.is.null,status.in.(code_requested,awaiting_code,password_needed,error)")
+          .gte("updated_at", new Date(Date.now() - 15 * 60_000).toISOString());
         if (authErr) return new Response(authErr.message, { status: 500 });
 
         for (const a of authRows ?? []) {
           // Login must work before payment. Only connection/authentication actions
           // bypass subscription discovery; the rules feed still requires a paid plan.
-          if (!shouldServicePendingLogin(activeUserIds.has(a.user_id), a.pending_action)) continue;
+          if (!shouldServicePendingLogin(activeUserIds.has(a.user_id), a.pending_action, a)) continue;
           const existing = byUser.get(a.user_id);
           if (existing) {
             // A queued action (logout / sync_channels / re-login) needs fast polling.

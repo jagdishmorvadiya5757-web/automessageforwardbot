@@ -1,6 +1,9 @@
 import { SiteHeader } from "@/components/SitePage";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getPhoneSecurityConfig } from "@/lib/turnstile.functions";
+import { PhoneSecurityCheck } from "@/components/PhoneSecurityCheck";
 import { useServerFn } from "@tanstack/react-start";
 import {
   checkPhoneSignIn,
@@ -89,6 +92,13 @@ type Step = "phone" | "code" | "password" | "verifying";
 
 function PhoneSignIn() {
   const start = useServerFn(startPhoneSignIn);
+  const securityFn = useServerFn(getPhoneSecurityConfig);
+  const security = useQuery({ queryKey: ["phone-security"], queryFn: () => securityFn(), staleTime: 60_000 });
+  const [challengeToken, setChallengeToken] = useState("");
+  const [challengeVersion, setChallengeVersion] = useState(0);
+  const securityReady = !security.isPending && !security.isError && !security.data?.incomplete
+    && (!security.data?.configured || !!challengeToken);
+  const challenge = security.data?.configured ? <PhoneSecurityCheck key={challengeVersion} siteKey={security.data.siteKey} onToken={setChallengeToken} /> : null;
   const check = useServerFn(checkPhoneSignIn);
   const sendCode = useServerFn(submitPhoneCode);
   const sendPassword = useServerFn(submitPhonePassword);
@@ -113,7 +123,13 @@ function PhoneSignIn() {
   }, [resendIn]);
 
   async function requestCode() {
-    const r = await start({ data: { phone } });
+    if (!securityReady) throw new Error("Complete the security check before requesting a code.");
+    let r;
+    try {
+      r = await start({ data: { phone, ...(challengeToken ? { challengeToken } : {}) } });
+    } finally {
+      setChallengeToken(""); setChallengeVersion(n => n + 1);
+    }
     ticket.current = r.ticket;
     setMode(r.mode);
     setLeft(r.remaining);
@@ -218,7 +234,7 @@ function PhoneSignIn() {
       <form onSubmit={onCode} className="space-y-4">
         <p className="text-sm text-muted-foreground">
           {mode === "otp"
-            ? "Telegram sent a login code to your Telegram app (chat named “Telegram”)."
+            ? "For a new connection, check Telegram’s official service chat (Telegram / 777000), not Saved Messages. Delivery method is chosen by Telegram; requesting a code does not guarantee delivery."
             : "We sent a code to your Telegram “Saved Messages”. It arrives silently (no notification) — open Telegram → Saved Messages to see it."}
         </p>
         <div className="space-y-2">
@@ -235,11 +251,12 @@ function PhoneSignIn() {
         <Button type="submit" className="w-full bg-sky text-sky-foreground hover:bg-sky-deep" disabled={busy}>
           {busy ? "Checking…" : "Verify & sign in"}
         </Button>
+        {challenge}
         <Button
           type="button"
           variant="outline"
           className="w-full"
-          disabled={busy || resendIn > 0 || left === 0}
+          disabled={busy || resendIn > 0 || left === 0 || !securityReady}
           onClick={onResend}
         >
           {left === 0
@@ -304,7 +321,9 @@ function PhoneSignIn() {
           />
         </div>
       </div>
-      <Button type="submit" className="w-full bg-sky text-sky-foreground hover:bg-sky-deep" disabled={busy}>
+      {challenge}
+      {(security.isError || security.data?.incomplete) && <p role="alert" className="text-sm text-destructive">Security check is unavailable. Please contact support.</p>}
+      <Button type="submit" className="w-full bg-sky text-sky-foreground hover:bg-sky-deep" disabled={busy || !securityReady}>
         {busy ? "Sending…" : "Send code on Telegram"}
       </Button>
       <p className="text-xs text-muted-foreground">

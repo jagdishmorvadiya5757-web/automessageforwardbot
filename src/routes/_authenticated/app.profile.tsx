@@ -12,6 +12,7 @@ import {
   updateMySettings,
   type MySettings,
 } from "@/lib/profile.functions";
+import { DeleteAccountDialog } from "@/components/account/DeleteAccountDialog";
 import { PublicIdChip } from "@/components/account/PublicIdChip";
 import { MaskedPhone } from "@/components/account/MaskedPhone";
 import { isRealName, NAME_MAX, NAME_MIN } from "@/lib/display-name";
@@ -36,7 +37,6 @@ import {
   ScrollText,
   FileText,
   ShieldCheck,
-  Trash2,
   LogOut,
   ChevronRight,
   Pencil,
@@ -331,7 +331,7 @@ function ProfilePage() {
           </Link>
           <LinkRow icon={FileText} label="Terms of use" to="/terms" />
           <LinkRow icon={ShieldCheck} label="Privacy policy" to="/privacy" />
-          <LinkRow icon={Trash2} label="Delete my account" to="/contact" destructive />
+          <DeleteAccountDialog />
         </CardContent>
       </Card>
 

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { DAILY_CODE_LIMIT, RESEND_WAIT_SECONDS, istDayStartIso } from "./phone-limit";
 
 // Phone + Telegram OTP sign-in for regular users.
@@ -56,6 +57,8 @@ async function readTicket(ticket: string): Promise<Ticket> {
   if (!c || c.typ !== "ff_phone_login" || typeof c.uid !== "string") {
     throw new Error("This sign-in attempt expired. Please start again.");
   }
+  const { assertAccountNotDeleted } = await import("./account-lifecycle.server");
+  await assertAccountNotDeleted(c.uid);
   return { uid: c.uid, phone: c.phone as string, mode: c.mode as Mode, iat: c.iat as number };
 }
 
@@ -65,13 +68,20 @@ async function sha(text: string) {
 }
 
 async function issueSession(t: Ticket) {
+  const { assertAccountNotDeleted } = await import("./account-lifecycle.server");
+  await assertAccountNotDeleted(t.uid);
   const { buildUserSession } = await import("./direct-auth.server");
   return buildUserSession({ userId: t.uid, phone: t.phone, name: t.phone }, await secretOrThrow());
 }
 
 export const startPhoneSignIn = createServerFn({ method: "POST" })
-  .inputValidator((input: { phone: string }) => ({ phone: normPhone(input.phone) }))
+  .inputValidator(input => {
+    const data = z.object({ phone: z.string().max(32), challengeToken: z.string().max(2048).optional() }).parse(input);
+    return { ...data, phone: normPhone(data.phone) };
+  })
   .handler(async ({ data }) => {
+    const { verifyPhoneChallenge } = await import("./turnstile.server");
+    await verifyPhoneChallenge(data.challengeToken);
     const secret = await secretOrThrow();
     const { signTicket } = await import("./direct-auth.server");
     const { randomInt } = await import("node:crypto");

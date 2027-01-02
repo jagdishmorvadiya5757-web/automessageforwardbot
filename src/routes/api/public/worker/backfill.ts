@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
+import { resolveWorkerUser } from "@/lib/worker-access.server";
 
 // POST /api/public/worker/backfill — worker reports history backfill progress.
 export const Route = createFileRoute("/api/public/worker/backfill")({

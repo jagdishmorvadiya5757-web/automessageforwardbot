@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
+import { resolveWorkerUser } from "@/lib/worker-access.server";
 import { loadEntitlements, gateRule } from "@/lib/plan-limits.server";
 import { liveScheduleOffset } from "@/lib/timezones";
 

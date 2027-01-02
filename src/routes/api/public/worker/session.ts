@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
+import { resolveWorkerUser } from "@/lib/worker-access.server";
 import { decryptSession, encryptSession } from "@/integrations/supabase/session-crypto.server";
 
 const postSchema = z.object({

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
+import { resolveWorkerUser } from "@/lib/worker-access.server";
 
 const channelSchema = z.object({
   chat_id: z.string().min(1).max(64),

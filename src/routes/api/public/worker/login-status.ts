@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { loginStatusSchema as bodySchema } from "@/lib/worker-login";
-import { resolveWorkerUser } from "@/integrations/supabase/worker-auth.server";
+import { resolveWorkerUser } from "@/lib/worker-access.server";
 
 // POST /api/public/worker/login-status
 // The worker reports login progress. Secrets (code, 2FA password) are always
